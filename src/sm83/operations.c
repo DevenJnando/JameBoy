@@ -74,23 +74,6 @@ void C_relative_jump_to_e() {
 	c_relative_jump_to_e(get_carry_flag());
 }
 
-void exclusive_or_A_to_r(uint8_t* r) {
-	increment_clock_one_tick();
-
-	uint8_t result = registers.A ^ *r;
-	registers.A = result;
-	if(result == 0) {
-		set_zero_flag(true);
-	} else {
-		set_zero_flag(false);
-	}
-	set_sub_flag(false);
-	set_half_carry_flag(false);
-	set_carry_flag(false);
-
-	increment_pc();
-}
-
 void load_uint16_to_r(uint16_t* r) {
 	increment_clock_one_tick();
 	increment_pc();
@@ -128,22 +111,79 @@ void dec_uint8_from_r(uint8_t* r) {
 	set_sub_flag(true);
 	set_half_carry_flag(*r < 0x01);
 	*r = *r-=1;
-	if(*r == 0) {
-		set_zero_flag(true);
-	} else {
-		set_zero_flag(false);
-	}
+	set_zero_flag((*r == 0));
 }
 
 void inc_uint8_from_r(uint8_t* r) {
 	increment_clock_one_tick();
 	increment_pc();
 	set_sub_flag(false);
-	set_half_carry_flag(*r > 0xFE);
+	set_half_carry_flag(*r > 0x0E);
 	*r = *r+=1;
-	if(*r == 0) {
-		set_zero_flag(true);
-	} else {
-		set_zero_flag(false);
-	}
+	set_zero_flag((*r == 0));
+}
+
+void exclusive_or_A_to_r(uint8_t* r) {
+	increment_clock_one_tick();
+
+	uint8_t result = registers.A ^ *r;
+	registers.A = result;
+	set_zero_flag((result == 0));
+	set_sub_flag(false);
+	set_half_carry_flag(false);
+	set_carry_flag(false);
+
+	increment_pc();
+}
+
+void add_r_to_A(uint8_t* r) {
+	increment_clock_one_tick();
+
+	uint8_t result = registers.A + *r;
+	registers.A = result;
+	set_half_carry_flag(result > 0x0F);
+	set_carry_flag(result > 0xFF);
+	set_zero_flag((result == 0));
+	set_sub_flag(false);
+
+	increment_pc();
+}
+
+void add_r_to_A_with_carry(uint8_t* r) {
+	increment_clock_one_tick();
+
+	uint8_t result = registers.A + *r + get_carry_flag();
+	registers.A = result;
+	set_half_carry_flag(result > 0x0F);
+	set_carry_flag(result > 0xFF);
+	set_zero_flag((result == 0));
+	set_sub_flag(false);
+
+	increment_pc();
+}
+
+void sub_r_from_A(uint8_t* r) {
+	increment_clock_one_tick();
+
+	uint8_t result = registers.A - *r;
+	registers.A = result;
+	set_half_carry_flag(result < 0x00);
+	set_carry_flag(result < 0x00);
+	set_zero_flag((result == 0));
+	set_sub_flag(true);
+
+	increment_pc();
+}
+
+void sub_r_from_A_with_carry(uint8_t* r) {
+	increment_clock_one_tick();
+
+	uint8_t result = registers.A - *r - get_carry_flag();
+	registers.A = result;
+	set_half_carry_flag(result < 0x00);
+	set_carry_flag(result < 0x00);
+	set_zero_flag((result == 0));
+	set_sub_flag(true);
+
+	increment_pc();
 }

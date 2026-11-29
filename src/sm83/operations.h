@@ -26,11 +26,6 @@ void NC_relative_jump_to_e(); // Carry flag not set condition
 void C_relative_jump_to_e(); // Carry flag set condition
 
 /*
-	XOR instructions
-*/
-void exclusive_or_A_to_r(uint8_t* r); // XOR comparison with A register to another register
-
-/*
 	8-bit load instructions
 */
 void load_uint8_to_r(uint8_t* r); // Loads an unsigned 8-bit integer to some register
@@ -51,3 +46,22 @@ void dec_uint8_from_r(uint8_t* r); // Decrements an unsigned 8-bit integer from 
 	8-bit increment instructions
 */
 void inc_uint8_from_r(uint8_t* r); // Increments an unsigned 8-bit integer from some register
+
+/*
+	XOR instructions
+*/
+void exclusive_or_A_to_r(uint8_t* r); // XOR comparison with A register to another register
+
+/*
+	Add instructions
+*/
+
+void add_r_to_A(uint8_t* r); // Add value of A register to another register
+void add_r_to_A_with_carry(uint8_t* r); // Add value of A register to another register with the carry flag
+
+/*
+	Subtract instructions
+*/
+
+void sub_r_from_A(uint8_t* r); // Subtract value of A register from another register
+void sub_r_from_A_with_carry(uint8_t* r); // Subtract value of A from another register with the carry flag
