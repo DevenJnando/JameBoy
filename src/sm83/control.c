@@ -1,9 +1,9 @@
 #include <stdint.h>
 #include "control.h"
+#include "timer.h"
 #include "../cartridge/cartridge.h"
 #include "cpu.h"
 
-uint32_t sm83_clock_counter = 0;
 bool shutdown_signal_received = false;
 
 bool init_core() {
@@ -16,6 +16,7 @@ bool init_core() {
 	}
 
 	sm83_reset();
+	init_timer();
 	print_cart_info();
 	return true;
 }
@@ -39,5 +40,6 @@ void shutdown_core() {
 
 void increment_clock_one_tick() {
 	// A functional CPU cycle is 1MHz whereas the operating frequency is 4MHz, therefore one tick is 4 clock cycles.
-	sm83_clock_counter += 4;
+	//sm83_clock_counter += 4;
+	advance_clock_timer(4);
 }

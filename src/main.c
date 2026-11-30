@@ -1,4 +1,4 @@
-#include "arch/common.h"
+#include "utils/common.h"
 #include "sm83/control.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>

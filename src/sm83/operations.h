@@ -29,7 +29,7 @@ void C_relative_jump_to_e(); // Carry flag set condition
 	8-bit load instructions
 */
 void load_uint8_to_r(uint8_t* r); // Loads an unsigned 8-bit integer to some register
-void load_r_to_r_prime(uint8_t* r, uint8_t* r_prime); // Loads the value in some register to another register
+void load_r_from_r_prime(uint8_t* r, uint8_t* r_prime); // Loads the value in some register to another register
 
 /*
 	16-bit load instructions

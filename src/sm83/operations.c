@@ -1,7 +1,7 @@
 #include "cpu.h"
 #include "control.h"
 #include "registers.h"
-#include "data_bus.h"
+#include "address_bus.h"
 
 void no_operation() {
 	increment_clock_one_tick();
@@ -9,32 +9,32 @@ void no_operation() {
 }
 
 uint16_t get_uint16_from_pc() {
-	uint8_t address_chunk_1 = data_bus_read(registers.PC);
+	uint8_t address_chunk_1 = address_bus_read(registers.PC);
 	increment_clock_one_tick();
 	increment_pc();
-	uint8_t address_chunk_2 = data_bus_read(registers.PC);
+	uint8_t address_chunk_2 = address_bus_read(registers.PC);
 	increment_clock_one_tick();
 	uint16_t new_address = ((uint16_t)address_chunk_2 << 8) | address_chunk_1;
 	return new_address;
 }
 
 int16_t get_int16_from_pc() {
-	int8_t address_chunk_1 = data_bus_read(registers.PC);
+	int8_t address_chunk_1 = address_bus_read(registers.PC);
 	increment_clock_one_tick();
 	increment_pc();
-	int8_t address_chunk_2 = data_bus_read(registers.PC);
+	int8_t address_chunk_2 = address_bus_read(registers.PC);
 	increment_clock_one_tick();
 	int16_t new_address = ((int16_t)address_chunk_2 << 8 | address_chunk_1);
 	return new_address;
 }
 
 uint8_t get_uint8_from_pc() {
-	uint8_t address = data_bus_read(registers.PC);
+	uint8_t address = address_bus_read(registers.PC);
 	return address;
 }
 
 int8_t get_int8_from_pc() {
-	int8_t address = data_bus_read(registers.PC);
+	int8_t address = address_bus_read(registers.PC);
 	return address;
 }
 
@@ -92,13 +92,13 @@ void load_uint8_to_r(uint8_t* r) {
 
 void load_from_A_dec_HL() {
 	increment_clock_one_tick();
-	data_bus_write(registers.HL, registers.A);
+	address_bus_write(registers.HL, registers.A);
 	registers.HL = registers.HL-=1;
 	increment_clock_one_tick();
 	increment_pc();
 }
 
-void load_r_to_r_prime(uint8_t* r, uint8_t* r_prime) {
+void load_r_from_r_prime(uint8_t* r, uint8_t* r_prime) {
 	increment_clock_one_tick();
 	increment_pc();
 	*r = *r_prime;

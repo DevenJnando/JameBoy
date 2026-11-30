@@ -1,10 +1,8 @@
 #include "cpu.h"
 #include "registers.h"
-#include "data_bus.h"
+#include "address_bus.h"
 
 registers_struct registers;
-
-uint8_t mock_memory_bus = 0; // TODO: replace this crap with an actual memory bus
 
 void sm83_reset() {
 	// Initial register address values
@@ -14,10 +12,11 @@ void sm83_reset() {
 	registers.HL = 0x014D;
 	registers.SP = 0xFFFE;
 	registers.PC = 0x0100;
+	registers.IME = false;
 }
 
 const sm83_instruction* sm83_fetch_cycle() {
-	uint8_t opcode = data_bus_read(registers.PC);
+	uint8_t opcode = address_bus_read(registers.PC);
 	const sm83_instruction* instruction_ptr = &instruction_set[opcode];
 	return instruction_ptr;
 }

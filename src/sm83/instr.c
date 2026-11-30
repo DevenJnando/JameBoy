@@ -68,54 +68,54 @@ const sm83_instruction instruction_set[256] = {
 	{0x3D, "DEC A", 1, dec_uint8_from_r, 1, 0, {&registers.A}, {NULL}}, //0x3D
 	{0x3E, "LD A,n", 2, load_uint8_to_r, 1, 0, {&registers.A}, {NULL}}, //0x3E
 	{0x3F, "CCF", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x3F
-	{0x40, "LD B,B", 1, load_r_to_r_prime, 2, 0, {&registers.B, &registers.B}, {NULL}}, //0x40
-	{0x41, "LD B,C", 1, load_r_to_r_prime, 2, 0, {&registers.B, &registers.C}, {NULL}}, //0x41
-	{0x42, "LD B,D", 1, load_r_to_r_prime, 2, 0, {&registers.B, &registers.D}, {NULL}}, //0x42
-	{0x43, "LD B,E", 1, load_r_to_r_prime, 2, 0, {&registers.B, &registers.E}, {NULL}}, //0x43
-	{0x44, "LD B,H", 1, load_r_to_r_prime, 2, 0, {&registers.B, &registers.H}, {NULL}}, //0x44
-	{0x45, "LD B,L", 1, load_r_to_r_prime, 2, 0, {&registers.B, &registers.L}, {NULL}}, //0x45
+	{0x40, "LD B,B", 1, load_r_from_r_prime, 2, 0, {&registers.B, &registers.B}, {NULL}}, //0x40
+	{0x41, "LD B,C", 1, load_r_from_r_prime, 2, 0, {&registers.B, &registers.C}, {NULL}}, //0x41
+	{0x42, "LD B,D", 1, load_r_from_r_prime, 2, 0, {&registers.B, &registers.D}, {NULL}}, //0x42
+	{0x43, "LD B,E", 1, load_r_from_r_prime, 2, 0, {&registers.B, &registers.E}, {NULL}}, //0x43
+	{0x44, "LD B,H", 1, load_r_from_r_prime, 2, 0, {&registers.B, &registers.H}, {NULL}}, //0x44
+	{0x45, "LD B,L", 1, load_r_from_r_prime, 2, 0, {&registers.B, &registers.L}, {NULL}}, //0x45
 	{0x46, "LD B,(HL)", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x46
-	{0x47, "LD B,A", 1, load_r_to_r_prime, 2, 0, {&registers.B, &registers.A}, {NULL}}, //0x47
-	{0x48, "LD C,B", 1, load_r_to_r_prime, 2, 0, {&registers.C, &registers.B}, {NULL}}, //0x48
-	{0x49, "LD C,C", 1, load_r_to_r_prime, 2, 0, {&registers.C, &registers.C}, {NULL}}, //0x49
-	{0x4A, "LD C,D", 1, load_r_to_r_prime, 2, 0, {&registers.C, &registers.D}, {NULL}}, //0x4A
-	{0x4B, "LD C,E", 1, load_r_to_r_prime, 2, 0, {&registers.C, &registers.E}, {NULL}}, //0x4B
-	{0x4C, "LD C,H", 1, load_r_to_r_prime, 2, 0, {&registers.C, &registers.H}, {NULL}}, //0x4C
-	{0x4D, "LD C,L", 1, load_r_to_r_prime, 2, 0, {&registers.C, &registers.L}, {NULL}}, //0x4D
+	{0x47, "LD B,A", 1, load_r_from_r_prime, 2, 0, {&registers.B, &registers.A}, {NULL}}, //0x47
+	{0x48, "LD C,B", 1, load_r_from_r_prime, 2, 0, {&registers.C, &registers.B}, {NULL}}, //0x48
+	{0x49, "LD C,C", 1, load_r_from_r_prime, 2, 0, {&registers.C, &registers.C}, {NULL}}, //0x49
+	{0x4A, "LD C,D", 1, load_r_from_r_prime, 2, 0, {&registers.C, &registers.D}, {NULL}}, //0x4A
+	{0x4B, "LD C,E", 1, load_r_from_r_prime, 2, 0, {&registers.C, &registers.E}, {NULL}}, //0x4B
+	{0x4C, "LD C,H", 1, load_r_from_r_prime, 2, 0, {&registers.C, &registers.H}, {NULL}}, //0x4C
+	{0x4D, "LD C,L", 1, load_r_from_r_prime, 2, 0, {&registers.C, &registers.L}, {NULL}}, //0x4D
 	{0x4E, "LD C,(HL)", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x4E
-	{0x4F, "LD C,A", 1, load_r_to_r_prime, 2, 0, {&registers.C, &registers.A}, {NULL}}, //0x4F
-	{0x50, "LD D,B", 1, load_r_to_r_prime, 2, 0, {&registers.D, &registers.B}, {NULL}}, //0x50
-	{0x51, "LD D,C", 1, load_r_to_r_prime, 2, 0, {&registers.D, &registers.C}, {NULL}}, //0x51
-	{0x52, "LD D,D", 1, load_r_to_r_prime, 2, 0, {&registers.D, &registers.D}, {NULL}}, //0x52
-	{0x53, "LD D,E", 1, load_r_to_r_prime, 2, 0, {&registers.D, &registers.E}, {NULL}}, //0x53
-	{0x54, "LD D,H", 1, load_r_to_r_prime, 2, 0, {&registers.D, &registers.H}, {NULL}}, //0x54
-	{0x55, "LD D,L", 1, load_r_to_r_prime, 2, 0, {&registers.D, &registers.L}, {NULL}}, //0x55
+	{0x4F, "LD C,A", 1, load_r_from_r_prime, 2, 0, {&registers.C, &registers.A}, {NULL}}, //0x4F
+	{0x50, "LD D,B", 1, load_r_from_r_prime, 2, 0, {&registers.D, &registers.B}, {NULL}}, //0x50
+	{0x51, "LD D,C", 1, load_r_from_r_prime, 2, 0, {&registers.D, &registers.C}, {NULL}}, //0x51
+	{0x52, "LD D,D", 1, load_r_from_r_prime, 2, 0, {&registers.D, &registers.D}, {NULL}}, //0x52
+	{0x53, "LD D,E", 1, load_r_from_r_prime, 2, 0, {&registers.D, &registers.E}, {NULL}}, //0x53
+	{0x54, "LD D,H", 1, load_r_from_r_prime, 2, 0, {&registers.D, &registers.H}, {NULL}}, //0x54
+	{0x55, "LD D,L", 1, load_r_from_r_prime, 2, 0, {&registers.D, &registers.L}, {NULL}}, //0x55
 	{0x56, "LD D,(HL)", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x56
-	{0x57, "LD D,A", 1, load_r_to_r_prime, 2, 0, {&registers.D, &registers.A}, {NULL}}, //0x57
-	{0x58, "LD E,B", 1, load_r_to_r_prime, 2, 0, {&registers.E, &registers.B}, {NULL}}, //0x58
-	{0x59, "LD E,C", 1, load_r_to_r_prime, 2, 0, {&registers.E, &registers.C}, {NULL}}, //0x59
-	{0x5A, "LD E,D", 1, load_r_to_r_prime, 2, 0, {&registers.E, &registers.D}, {NULL}}, //0x5A
-	{0x5B, "LD E,E", 1, load_r_to_r_prime, 2, 0, {&registers.E, &registers.E}, {NULL}}, //0x5B
-	{0x5C, "LD E,H", 1, load_r_to_r_prime, 2, 0, {&registers.E, &registers.H}, {NULL}}, //0x5C
-	{0x5D, "LD E,L", 1, load_r_to_r_prime, 2, 0, {&registers.E, &registers.L}, {NULL}}, //0x5D
+	{0x57, "LD D,A", 1, load_r_from_r_prime, 2, 0, {&registers.D, &registers.A}, {NULL}}, //0x57
+	{0x58, "LD E,B", 1, load_r_from_r_prime, 2, 0, {&registers.E, &registers.B}, {NULL}}, //0x58
+	{0x59, "LD E,C", 1, load_r_from_r_prime, 2, 0, {&registers.E, &registers.C}, {NULL}}, //0x59
+	{0x5A, "LD E,D", 1, load_r_from_r_prime, 2, 0, {&registers.E, &registers.D}, {NULL}}, //0x5A
+	{0x5B, "LD E,E", 1, load_r_from_r_prime, 2, 0, {&registers.E, &registers.E}, {NULL}}, //0x5B
+	{0x5C, "LD E,H", 1, load_r_from_r_prime, 2, 0, {&registers.E, &registers.H}, {NULL}}, //0x5C
+	{0x5D, "LD E,L", 1, load_r_from_r_prime, 2, 0, {&registers.E, &registers.L}, {NULL}}, //0x5D
 	{0x5E, "LD E,(HL)", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x5E
-	{0x5F, "LD E,A", 1, load_r_to_r_prime, 2, 0, {&registers.E, &registers.A}, {NULL}}, //0x5F
-	{0x60, "LD H,B", 1, load_r_to_r_prime, 2, 0, {&registers.H, &registers.B}, {NULL}}, //0x60
-	{0x61, "LD H,C", 1, load_r_to_r_prime, 2, 0, {&registers.H, &registers.C}, {NULL}}, //0x61
-	{0x62, "LD H,D", 1, load_r_to_r_prime, 2, 0, {&registers.H, &registers.D}, {NULL}}, //0x62
-	{0x63, "LD H,E", 1, load_r_to_r_prime, 2, 0, {&registers.H, &registers.E}, {NULL}}, //0x63
-	{0x64, "LD H,H", 1, load_r_to_r_prime, 2, 0, {&registers.H, &registers.H}, {NULL}}, //0x64
-	{0x65, "LD H,L", 1, load_r_to_r_prime, 2, 0, {&registers.H, &registers.L}, {NULL}}, //0x65
+	{0x5F, "LD E,A", 1, load_r_from_r_prime, 2, 0, {&registers.E, &registers.A}, {NULL}}, //0x5F
+	{0x60, "LD H,B", 1, load_r_from_r_prime, 2, 0, {&registers.H, &registers.B}, {NULL}}, //0x60
+	{0x61, "LD H,C", 1, load_r_from_r_prime, 2, 0, {&registers.H, &registers.C}, {NULL}}, //0x61
+	{0x62, "LD H,D", 1, load_r_from_r_prime, 2, 0, {&registers.H, &registers.D}, {NULL}}, //0x62
+	{0x63, "LD H,E", 1, load_r_from_r_prime, 2, 0, {&registers.H, &registers.E}, {NULL}}, //0x63
+	{0x64, "LD H,H", 1, load_r_from_r_prime, 2, 0, {&registers.H, &registers.H}, {NULL}}, //0x64
+	{0x65, "LD H,L", 1, load_r_from_r_prime, 2, 0, {&registers.H, &registers.L}, {NULL}}, //0x65
 	{0x66, "LD H,(HL)", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x66
-	{0x67, "LD H,A", 1, load_r_to_r_prime, 2, 0, {&registers.H, &registers.A}, {NULL}}, //0x67
-	{0x68, "LD L,B", 1, load_r_to_r_prime, 2, 0, {&registers.L, &registers.B}, {NULL}}, //0x68
-	{0x69, "LD L,C", 1, load_r_to_r_prime, 2, 0, {&registers.L, &registers.C}, {NULL}}, //0x69
-	{0x6A, "LD L,D", 1, load_r_to_r_prime, 2, 0, {&registers.L, &registers.D}, {NULL}}, //0x6A
-	{0x6B, "LD L,E", 1, load_r_to_r_prime, 2, 0, {&registers.L, &registers.E}, {NULL}}, //0x6B
-	{0x6C, "LD L,H", 1, load_r_to_r_prime, 2, 0, {&registers.L, &registers.H}, {NULL}}, //0x6C
-	{0x6D, "LD L,L", 1, load_r_to_r_prime, 2, 0, {&registers.L, &registers.L}, {NULL}}, //0x6D
+	{0x67, "LD H,A", 1, load_r_from_r_prime, 2, 0, {&registers.H, &registers.A}, {NULL}}, //0x67
+	{0x68, "LD L,B", 1, load_r_from_r_prime, 2, 0, {&registers.L, &registers.B}, {NULL}}, //0x68
+	{0x69, "LD L,C", 1, load_r_from_r_prime, 2, 0, {&registers.L, &registers.C}, {NULL}}, //0x69
+	{0x6A, "LD L,D", 1, load_r_from_r_prime, 2, 0, {&registers.L, &registers.D}, {NULL}}, //0x6A
+	{0x6B, "LD L,E", 1, load_r_from_r_prime, 2, 0, {&registers.L, &registers.E}, {NULL}}, //0x6B
+	{0x6C, "LD L,H", 1, load_r_from_r_prime, 2, 0, {&registers.L, &registers.H}, {NULL}}, //0x6C
+	{0x6D, "LD L,L", 1, load_r_from_r_prime, 2, 0, {&registers.L, &registers.L}, {NULL}}, //0x6D
 	{0x6E, "LD L,(HL)", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x6E
-	{0x6F, "LD L,A", 1, load_r_to_r_prime, 2, 0, {&registers.L, &registers.A}, {NULL}}, //0x6F
+	{0x6F, "LD L,A", 1, load_r_from_r_prime, 2, 0, {&registers.L, &registers.A}, {NULL}}, //0x6F
 	{0x70, "LD (HL),B", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x70
 	{0x71, "LD (HL),C", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x71
 	{0x72, "LD (HL),D", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x72
@@ -124,14 +124,14 @@ const sm83_instruction instruction_set[256] = {
 	{0x75, "LD (HL),L", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x75
 	{0x76, "HALT", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x76
 	{0x77, "LD (HL),A", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x77
-	{0x78, "LD A,B", 1, load_r_to_r_prime, 2, 0, {&registers.A, &registers.B}, {NULL}}, //0x78
-	{0x79, "LD A,C", 1, load_r_to_r_prime, 2, 0, {&registers.A, &registers.C}, {NULL}}, //0x79
-	{0x7A, "LD A,D", 1, load_r_to_r_prime, 2, 0, {&registers.A, &registers.D}, {NULL}}, //0x7A
-	{0x7B, "LD A,E", 1, load_r_to_r_prime, 2, 0, {&registers.A, &registers.E}, {NULL}}, //0x7B
-	{0x7C, "LD A,H", 1, load_r_to_r_prime, 2, 0, {&registers.A, &registers.H}, {NULL}}, //0x7C
-	{0x7D, "LD A,L", 1, load_r_to_r_prime, 2, 0, {&registers.A, &registers.L}, {NULL}}, //0x7D
+	{0x78, "LD A,B", 1, load_r_from_r_prime, 2, 0, {&registers.A, &registers.B}, {NULL}}, //0x78
+	{0x79, "LD A,C", 1, load_r_from_r_prime, 2, 0, {&registers.A, &registers.C}, {NULL}}, //0x79
+	{0x7A, "LD A,D", 1, load_r_from_r_prime, 2, 0, {&registers.A, &registers.D}, {NULL}}, //0x7A
+	{0x7B, "LD A,E", 1, load_r_from_r_prime, 2, 0, {&registers.A, &registers.E}, {NULL}}, //0x7B
+	{0x7C, "LD A,H", 1, load_r_from_r_prime, 2, 0, {&registers.A, &registers.H}, {NULL}}, //0x7C
+	{0x7D, "LD A,L", 1, load_r_from_r_prime, 2, 0, {&registers.A, &registers.L}, {NULL}}, //0x7D
 	{0x7E, "LD A,(HL)", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x7E
-	{0x7F, "LD A,A", 1, load_r_to_r_prime, 2, 0, {&registers.A, &registers.A}, {NULL}}, //0x7F
+	{0x7F, "LD A,A", 1, load_r_from_r_prime, 2, 0, {&registers.A, &registers.A}, {NULL}}, //0x7F
 	{0x80, "ADD B", 1, add_r_to_A, 1, 0, {&registers.B}, {NULL}}, //0x80
 	{0x81, "ADD C", 1, add_r_to_A, 1, 0, {&registers.C}, {NULL}}, //0x81
 	{0x82, "ADD D", 1, add_r_to_A, 1, 0, {&registers.D}, {NULL}}, //0x82

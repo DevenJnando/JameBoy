@@ -46,7 +46,7 @@ typedef struct {
 		};
 	};
 	uint8_t IR; // interrupt register
-	uint8_t IE; // interrupt enable
+	bool IME; // interrupt enable
 } registers_struct;
 
 extern registers_struct registers;
