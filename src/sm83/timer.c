@@ -2,10 +2,11 @@
 #include <stdlib.h>
 #include "../utils/common.h"
 #include "timer.h"
+#include "interrupts.h"
 #include "address_bus.h"
 
 uint16_t sm83_system_clock = 0x0000;
-uint8_t interrupt_delay = 0x00;
+bool tima_overflow = false;
 
 uint8_t* timer_div = &memory_map[DIV_ADDRESS];
 uint8_t* timer_tima = &memory_map[TIMA_ADDRESS];
@@ -21,15 +22,20 @@ void init_timer() {
 }
 
 void advance_clock_timer(const uint8_t cycles) {
-	//TODO: Implement interrupt and halt behaviour.
+	//TODO: Implement halt behaviour.
 	const uint16_t old_clock_value = sm83_system_clock;
 	for(uint8_t i = 0; i < cycles; i++) {
 		sm83_system_clock+=1;
 	}
+	*timer_div = sm83_system_clock >> 8;
+	if(tima_overflow) {
+		*timer_tima = *timer_tma;
+		set_timer_flag();
+		tima_overflow = false;
+	}
 	if(check_for_tima_increment(old_clock_value)) {
 		increment_tima();
 	}
-	*timer_div = sm83_system_clock >> 8;
 }
 
 void reset_timer() {
@@ -83,9 +89,8 @@ bool check_for_tima_increment(const uint16_t old_clock_value) {
 
 void increment_tima() {
 	if(*timer_tima == 0xFF) {
+		tima_overflow = true;
 		*timer_tima+=1;
-		//TODO: Implement interrupt T-cycle lag. Should tick for 4 T-cycles before setting tima as the tma value. An interrupt is triggered after this.
-		*timer_tima = *timer_tma;
 	} else {
 		*timer_tima+=1;
 	}

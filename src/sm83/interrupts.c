@@ -134,6 +134,7 @@ void unset_joypad_flag() {
 */
 
 void handle_interrupts() {
+	//TODO: Implement halt behaviour
 	if(master_interrupt) {
 		if((*interrupt_enable_register & *interrupt_flag_register) != 0) {
 			bool vblank_enabled = IS_BIT_SET(*interrupt_enable_register, VBLANK_POSITION);
