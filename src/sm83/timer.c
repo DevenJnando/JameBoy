@@ -93,25 +93,25 @@ void increment_tima() {
 
 void toggle_tac(bool enable) {
 	if(enable) {
-		*timer_tac = SET_BIT(*timer_tac, (1 << 2));
+		*timer_tac = SET_BIT(*timer_tac, TAC_MODE_ENABLE_MASK);
 	} else {
-		*timer_tac = SET_BIT(*timer_tac, (0 << 2));
+		*timer_tac = SET_BIT(*timer_tac, TAC_MODE_DISABLE_MASK);
 	}
 }
 
 void set_tima_clock_frequency(const uint8_t clock_select) {
 	switch(clock_select) {
 		case 0:
-			*timer_tac = SET_BIT(*timer_tac, ((0 << 0) | (0 << 1)));
+			*timer_tac = SET_BIT(*timer_tac, TAC_CLOCK_MODE_0_MASK);
 			break;
 		case 1:
-			*timer_tac = SET_BIT(*timer_tac, ((1 << 0) | (0 << 1)));
+			*timer_tac = SET_BIT(*timer_tac, TAC_CLOCK_MODE_1_MASK);
 			break;
 		case 2:
-			*timer_tac = SET_BIT(*timer_tac, ((0 << 0) | (1 << 1)));
+			*timer_tac = SET_BIT(*timer_tac, TAC_CLOCK_MODE_2_MASK);
 			break;
 		case 3:
-			*timer_tac = SET_BIT(*timer_tac, ((1 << 0) | (1 << 1)));
+			*timer_tac = SET_BIT(*timer_tac, TAC_CLOCK_MODE_3_MASK);
 			break;
 		default:
 			printf("Invalid tac bit (%d) selected. Available bits are 0-3. \n", clock_select);

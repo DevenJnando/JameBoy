@@ -2,6 +2,7 @@
 #include "control.h"
 #include "registers.h"
 #include "address_bus.h"
+#include "interrupts.h"
 
 void no_operation() {
 	increment_clock_one_tick();
@@ -184,6 +185,14 @@ void sub_r_from_A_with_carry(uint8_t* r) {
 	set_carry_flag(result < 0x00);
 	set_zero_flag((result == 0));
 	set_sub_flag(true);
+
+	increment_pc();
+}
+
+void disable_interrupts() {
+	increment_clock_one_tick();
+
+	toggle_master_interrupt(false);
 
 	increment_pc();
 }

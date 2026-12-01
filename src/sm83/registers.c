@@ -4,6 +4,18 @@ void increment_pc() {
 	registers.PC+=1;
 }
 
+void decrement_pc() {
+	registers.PC-=1;
+}
+
+void increment_sp() {
+	registers.SP+=1;
+}
+
+void decrement_sp() {
+	registers.SP-=1;
+}
+
 bool get_zero_flag() {
 	if(registers.F & ZERO_FLAG) {
 		return true;

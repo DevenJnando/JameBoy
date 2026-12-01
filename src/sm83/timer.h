@@ -1,5 +1,23 @@
 #include <stdint.h>
 #include <stdbool.h>
+#ifndef TAC_MODE_ENABLE_MASK
+#define TAC_MODE_ENABLE_MASK (1 << 2)
+#endif
+#ifndef TAC_MODE_DISABLE_MASK
+#define TAC_MODE_DISABLE_MASK (0 << 2)
+#endif
+#ifndef TAC_CLOCK_MODE_0_MASK
+#define TAC_CLOCK_MODE_0_MASK ((0 << 0) | (0 << 1))
+#endif
+#ifndef TAC_CLOCK_MODE_1_MASK
+#define TAC_CLOCK_MODE_1_MASK ((1 << 0) | (0 << 1))
+#endif
+#ifndef TAC_CLOCK_MODE_2_MASK
+#define TAC_CLOCK_MODE_2_MASK ((0 << 0) | (1 << 1))
+#endif
+#ifndef TAC_CLOCK_MODE_3_MASK
+#define TAC_CLOCK_MODE_3_MASK ((1 << 0) | (1 << 1))
+#endif
 
 extern uint8_t* timer_div; // divider
 extern uint8_t* timer_tima; // counter

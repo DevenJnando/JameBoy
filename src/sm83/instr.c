@@ -247,7 +247,7 @@ const sm83_instruction instruction_set[256] = {
 	{0xF0, "LDH A,(n)", 2, NULL, 0, 0, {NULL}, {NULL}}, //0xF0
 	{0xF1, "POP AF", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xF1
 	{0xF2, "LDH A,(C)", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xF2
-	{0xF3, "DI", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xF3
+	{0xF3, "DI", 1, disable_interrupts, 0, 0, {NULL}, {NULL}}, //0xF3
 	{0xF4, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xF4
 	{0xF5, "PUSH AF", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xF5
 	{0xF6, "OR n", 2, NULL, 0, 0, {NULL}, {NULL}}, //0xF6

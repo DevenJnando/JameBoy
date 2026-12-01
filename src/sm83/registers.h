@@ -52,6 +52,9 @@ typedef struct {
 extern registers_struct registers;
 
 void increment_pc();
+void decrement_pc();
+void increment_sp();
+void decrement_sp();
 bool get_zero_flag();
 void set_zero_flag(bool value);
 bool get_sub_flag();

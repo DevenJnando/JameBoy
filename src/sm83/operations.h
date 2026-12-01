@@ -65,3 +65,8 @@ void add_r_to_A_with_carry(uint8_t* r); // Add value of A register to another re
 
 void sub_r_from_A(uint8_t* r); // Subtract value of A register from another register
 void sub_r_from_A_with_carry(uint8_t* r); // Subtract value of A from another register with the carry flag
+
+/*
+	Interrupt flag instructions
+*/
+void disable_interrupts();
