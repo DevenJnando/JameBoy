@@ -15,6 +15,7 @@ int8_t get_int8_from_pc(); // Gets a signed 8-bit integer from the program count
 	Unconditional jump instructions
 */
 void unconditional_jump(); // Jumps straight to specified address
+void unconditional_relative_jump(); // Jumps to the immediate 8-bit value on the program counter added to the program counter address
 
 /*
 	Conditional relative jump instructions
@@ -61,46 +62,71 @@ void load_rr_from_rr_prime(uint16_t* rr, uint16_t* rr_prime); // Loads the value
 void load_SP_plus_e_to_HL(); // Loads the value in the stack pointer + the signed value at the program counter to the HL register
 
 /*
-	8-bit decrement instructions
-*/
-void dec_uint8_from_r(uint8_t* r); // Decrements an unsigned 8-bit integer from some register
-
-/*
 	8-bit increment instructions
 */
-void inc_uint8_from_r(uint8_t* r); // Increments an unsigned 8-bit integer from some register
+void inc_uint8_from_r(uint8_t* r); // Increments an unsigned 8-bit integer from some register r
+void inc_uint8_at_HL(); // Increments the unsigned 8-bit integer which which the HL register is pointing at
+
+/*
+	8-bit decrement instructions
+*/
+void dec_uint8_from_r(uint8_t* r); // Decrements an unsigned 8-bit integer from some register r
+void dec_uint8_at_HL(); // Decrements the unsigned 8-bit integer which which the HL register is pointing at
+
+/*
+	16-bit increment instructions
+*/
+void inc_uint16_from_rr(uint16_t* rr); // Increments an unsigned 16-bit integer from some register rr
+
+/*
+	16-bit decrement instructions
+*/
+void dec_uint16_from_rr(uint16_t* rr); // Decrements an unsigned 16-bit integer from some register rr
 
 /*
 	AND instructions
 */
 void and_r_with_A(uint8_t* r); // Performs an AND bitwise operation on the A register with another register and saves the result to A
 void and_n_with_A(); // Performs an AND bitwise operation on the A register with the next value on the program counter and saves the result to A
+void and_HL_with_A(); // Performs an AND bitwise operation on the A register with the value of the address HL is pointed at. Saves result to A
 
 /*
 	OR instructions
 */
 void or_r_with_A(uint8_t* r); // Performs an OR bitwise operation on the A register with another register and saves the result to A
 void or_n_with_A(); // Performs an OR bitwise operation on the A register with the next value on the program counter and saves the result to A
+void or_HL_with_A(); // Performs an OR bitwise operation on the A register with the value of the address HL is pointed at. Saves result to A
 
 /*
 	XOR instructions
 */
 void exclusive_or_A_to_r(uint8_t* r); // XOR comparison with A register to another register and saves result to A
 void exclusive_or_A_to_n(); // Performs an XOR comparison on the A register with the next value on the program counter and saves the result to A
+void exclusive_or_HL_with_A(); // Performs an XOR bitwise operation on the A register with the value of the address HL is pointed at. Saves result to A
 
 /*
 	8-bit Add instructions
 */
 void add_r_to_A(uint8_t* r); // Add value of A register to another register and saves result to A
+void add_HL_to_A(); // Adds to the A register using the value of the address the HL register points to
 void add_r_to_A_with_carry(uint8_t* r); // Add value of A register to another register with the carry flag and saves result to A
+void add_HL_to_A_with_carry(); // Adds to the A register using the value of the address the HL register points to and the carry flag
 void add_n_to_A(); // Add value of A register to the next value on the program counter and saves result to A
 void add_n_to_A_with_carry(); // Add value of A register to the next value on the program counter with the carry flag and saves result to A
+
+/*
+	16-bit Add instructions
+*/
+void add_rr_to_HL(uint16_t* rr); // Add value of register rr to the value of HL and saves result to HL
+void add_e_to_SP(); // Add value of the immediate 8-bit value from the program counter to the stack pointer and saves result to the stack pointer
 
 /*
 	Subtract instructions
 */
 void sub_r_from_A(uint8_t* r); // Subtract value of A register from another register and saves result to A
+void sub_HL_from_A(); // Subs from the A register using the value of the address the HL register points to
 void sub_r_from_A_with_carry(uint8_t* r); // Subtract value of A from another register with the carry flag and saves result to A
+void sub_HL_from_A_with_carry(); // Subs from the A register using the value of the address the HL register points to and the carry flag
 void sub_n_from_A(); // Sub value of A register from the next value on the program counter and saves result to A
 void sub_n_from_A_with_carry(); // Sub value of A register from the next value on the program counter with the carry flag and saves result to A
 
@@ -109,6 +135,7 @@ void sub_n_from_A_with_carry(); // Sub value of A register from the next value o
 */
 void compare_r_with_A(uint8_t* r); // Functionally the same as sub_r_from_A but does not save the result to A
 void compare_n_with_A(); // Functionally the same as sub_n_from_A but does not save the result to A
+void compare_HL_with_A(); // Functionally the same as sub_HL_from_A but does not save the result to A
 
 /*
 	Interrupt flag instructions
