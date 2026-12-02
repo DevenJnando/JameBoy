@@ -30,7 +30,17 @@ bool sm83_execute_cycle(const sm83_instruction* instruction_ptr) {
 		return false;
 	}
 	else {
-		if(instruction.no_of_uint8_args != 0){
+		if(instruction.no_of_uint8_args !=0 && instruction.no_of_uint16_args != 0) {
+			if(instruction.no_of_uint8_args != 1 || instruction.no_of_uint16_args != 1) {
+				printf("Incompatible number of arguments provided. Max is 1 8-bit arg and 1 16-bit arg, have %d and %d \n",
+					instruction.no_of_uint8_args, instruction.no_of_uint16_args);
+				return false;
+			}
+			((execute_sm83_instruction_uint8_one_arg_uint16_one_arg)instruction_address)(instruction.uint8_args[0], instruction.uint16_args[0]);
+			return true;
+		}
+
+		else if(instruction.no_of_uint8_args != 0 && instruction.no_of_uint16_args == 0){
 			uint8_t* func_args[sizeof(uint8_t*) * instruction.no_of_uint8_args];
 			for(int i = 0; i < instruction.no_of_uint8_args; i++) {
 				func_args[i] = instruction.uint8_args[i];
@@ -46,10 +56,10 @@ bool sm83_execute_cycle(const sm83_instruction* instruction_ptr) {
 					break;
 				default:
 					printf("Incompatible number of arguments provided. Max is 2, have %d \n", instruction.no_of_uint8_args);
-					break;
+					return false;
 			}
 
-		} else if(instruction.no_of_uint16_args != 0){
+		} else if(instruction.no_of_uint16_args != 0 && instruction.no_of_uint8_args == 0){
 			uint16_t* func_args[sizeof(uint16_t*) * instruction.no_of_uint16_args];
 			for(int i = 0; i < instruction.no_of_uint16_args; i++) {
 				func_args[i] = instruction.uint16_args[i];
@@ -65,7 +75,7 @@ bool sm83_execute_cycle(const sm83_instruction* instruction_ptr) {
 					break;
 				default:
 					printf("Incompatible number of arguments provided. Max is 2, have %d \n", instruction.no_of_uint16_args);
-					break;
+					return false;
 			}
 
 		} else{
