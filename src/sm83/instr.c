@@ -3,6 +3,8 @@
 #include "operations.h"
 #include "registers.h"
 
+bool has_cb_prefix = false;
+
 const sm83_instruction instruction_set[256] = {
 	/* 
 		{Opcode, "Opcode name", length of instruction, function pointer, no. 8-bit args, no. 16-bit args, {8-bit args refs.}, {16-bit args refs.}}
@@ -14,7 +16,7 @@ const sm83_instruction instruction_set[256] = {
 	{0x04, "INC B", 1, inc_uint8_from_r, 1, 0, {&registers.B}, {NULL}}, //0x04
 	{0x05, "DEC B", 1, dec_uint8_from_r, 1, 0, {&registers.B}, {NULL}}, //0x05
 	{0x06, "LD B,n", 2, load_uint8_to_r, 1, 0, {&registers.B}, {NULL}}, //0x06
-	{0x07, "RLCA", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x07
+	{0x07, "RLCA", 1, left_A_circular_bitshift, 0, 0, {NULL}, {NULL}}, //0x07
 	{0x08, "LD (nn),SP", 3, load_uint_16_from_SP, 0, 0, {NULL}, {NULL}}, //0x08
 	{0x09, "ADD HL,BC", 1, add_rr_to_HL, 0, 1, {NULL}, {&registers.BC}}, //0x09
 	{0x0A, "LD A,(BC)", 1, load_rr_to_r, 1, 1, {&registers.A}, {&registers.BC}}, //0x0A
@@ -22,15 +24,15 @@ const sm83_instruction instruction_set[256] = {
 	{0x0C, "INC C", 1, inc_uint8_from_r, 1, 0, {&registers.C}, {NULL}}, //0x0C
 	{0x0D, "DEC C", 1, dec_uint8_from_r, 1, 0, {&registers.C}, {NULL}}, //0x0D
 	{0x0E, "LD C,n", 2, load_uint8_to_r, 1, 0, {&registers.C}, {NULL}}, //0x0E
-	{0x0F, "RRCA", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x0F
-	{0x10, "STOP", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x10
+	{0x0F, "RRCA", 1, right_A_circular_bitshift, 0, 0, {NULL}, {NULL}}, //0x0F
+	{0x10, "STOP", 1, stop, 0, 0, {NULL}, {NULL}}, //0x10
 	{0x11, "LD DE,nn", 2, load_uint16_to_rr, 0, 1, {NULL}, {&registers.DE}}, //0x11
 	{0x12, "LD (DE),A", 1, load_from_r_to_rr, 1, 1, {&registers.A}, {&registers.DE}}, //0x12
 	{0x13, "INC DE", 1, inc_uint16_from_rr, 0, 1, {NULL}, {&registers.DE}}, //0x13
 	{0x14, "INC D", 1, inc_uint8_from_r, 1, 0, {&registers.D}, {NULL}}, //0x14
 	{0x15, "DEC D", 1, dec_uint8_from_r, 1, 0, {&registers.D}, {NULL}}, //0x15
 	{0x16, "LD D,n", 2, load_uint8_to_r, 1, 0, {&registers.D}, {NULL}}, //0x16
-	{0x17, "RLA", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x17
+	{0x17, "RLA", 1, rotate_A_left, 0, 0, {NULL}, {NULL}}, //0x17
 	{0x18, "JR e", 2, unconditional_relative_jump, 0, 0, {NULL}, {NULL}}, //0x18
 	{0x19, "ADD HL,DE", 1, add_rr_to_HL, 0, 1, {NULL}, {&registers.DE}}, //0x19
 	{0x1A, "LD A,(DE)", 1, load_rr_to_r, 1, 1, {&registers.A}, {&registers.DE}}, //0x1A
@@ -38,7 +40,7 @@ const sm83_instruction instruction_set[256] = {
 	{0x1C, "INC E", 1, inc_uint8_from_r, 1, 0, {&registers.E}, {NULL}}, //0x1C
 	{0x1D, "DEC E", 1, dec_uint8_from_r, 1, 0, {&registers.E}, {NULL}}, //0x1D
 	{0x1E, "LD E,n", 2, load_uint8_to_r, 1, 0, {&registers.E}, {NULL}}, //0x1E
-	{0x1F, "RRA", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x1F
+	{0x1F, "RRA", 1, rotate_A_right, 0, 0, {NULL}, {NULL}}, //0x1F
 	{0x20, "JR NZ,e", 2, NZ_relative_jump_to_e, 0, 0, {NULL}, {NULL}}, //0x20
 	{0x21, "LD HL,nn", 3, load_uint16_to_rr, 0, 1, {NULL}, {&registers.HL}}, //0x21
 	{0x22, "LD (HL+),A", 1, load_from_A_inc_HL, 0, 0, {NULL}, {NULL}}, //0x22
@@ -46,7 +48,7 @@ const sm83_instruction instruction_set[256] = {
 	{0x24, "INC H", 1, inc_uint8_from_r, 1, 0, {&registers.H}, {NULL}}, //0x24
 	{0x25, "DEC H", 1, dec_uint8_from_r, 1, 0, {&registers.H}, {NULL}}, //0x25
 	{0x26, "LD H,n", 2, load_uint8_to_r, 1, 0, {&registers.H}, {NULL}}, //0x26
-	{0x27, "DAA", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x27
+	{0x27, "DAA", 1, decimal_A_adjustment, 0, 0, {NULL}, {NULL}}, //0x27
 	{0x28, "JR Z,e", 2, Z_relative_jump_to_e, 0, 0, {NULL}, {NULL}}, //0x28
 	{0x29, "ADD HL,HL", 1, add_rr_to_HL, 0, 1, {NULL}, {&registers.HL}}, //0x29
 	{0x2A, "LD A(HL+)", 1, load_to_A_inc_HL, 0, 0, {NULL}, {NULL}}, //0x2A
@@ -54,15 +56,15 @@ const sm83_instruction instruction_set[256] = {
 	{0x2C, "INC L", 1, inc_uint8_from_r, 1, 0, {&registers.L}, {NULL}}, //0x2C
 	{0x2D, "DEC L", 1, dec_uint8_from_r, 1, 0, {&registers.L}, {NULL}}, //0x2D
 	{0x2E, "LD L,n", 2, load_uint8_to_r, 1, 0, {&registers.L}, {NULL}}, //0x2E
-	{0x2F, "CPL", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x2F
+	{0x2F, "CPL", 1, complement_A, 0, 0, {NULL}, {NULL}}, //0x2F
 	{0x30, "JR NC,e", 2, NC_relative_jump_to_e, 0, 0, {NULL}, {NULL}}, //0x30
 	{0x31, "LD SP,nn", 3, load_uint16_to_rr, 0, 1, {NULL}, {&registers.SP}}, //0x31
 	{0x32, "LD (HL-),A", 1, load_from_A_dec_HL, 0, 1, {NULL}, {NULL}}, //0x32
 	{0x33, "INC SP", 1, inc_uint16_from_rr, 0, 1, {NULL}, {&registers.SP}}, //0x33
 	{0x34, "INC (HL)", 1, inc_uint8_at_HL, 0, 0, {NULL}, {NULL}}, //0x34
-	{0x35, "DEC (HL)", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x35
+	{0x35, "DEC (HL)", 1, dec_uint8_at_HL, 0, 0, {NULL}, {NULL}}, //0x35
 	{0x36, "LD (HL),n", 2, load_n_to_HL, 0, 0, {NULL}, {NULL}}, //0x36
-	{0x37, "SCF", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x37
+	{0x37, "SCF", 1, set_carry_flag_operation, 0, 0, {NULL}, {NULL}}, //0x37
 	{0x38, "JR C,e", 2, C_relative_jump_to_e, 0, 0, {NULL}, {NULL}}, //0x38
 	{0x39, "ADD HL,SP", 1, add_rr_to_HL, 0, 1, {NULL}, {&registers.SP}}, //0x39
 	{0x3A, "LD A,(HL-)", 1, load_to_A_dec_HL, 0, 0, {NULL}, {NULL}}, //0x3A
@@ -70,7 +72,7 @@ const sm83_instruction instruction_set[256] = {
 	{0x3C, "INC A", 1, inc_uint8_from_r, 1, 0, {&registers.A}, {NULL}}, //0x3C
 	{0x3D, "DEC A", 1, dec_uint8_from_r, 1, 0, {&registers.A}, {NULL}}, //0x3D
 	{0x3E, "LD A,n", 2, load_uint8_to_r, 1, 0, {&registers.A}, {NULL}}, //0x3E
-	{0x3F, "CCF", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x3F
+	{0x3F, "CCF", 1, complement_carry_flag, 0, 0, {NULL}, {NULL}}, //0x3F
 	{0x40, "LD B,B", 1, load_r_from_r_prime, 2, 0, {&registers.B, &registers.B}, {NULL}}, //0x40
 	{0x41, "LD B,C", 1, load_r_from_r_prime, 2, 0, {&registers.B, &registers.C}, {NULL}}, //0x41
 	{0x42, "LD B,D", 1, load_r_from_r_prime, 2, 0, {&registers.B, &registers.D}, {NULL}}, //0x42
@@ -125,7 +127,7 @@ const sm83_instruction instruction_set[256] = {
 	{0x73, "LD (HL),E", 1, load_from_r_to_rr, 1, 1, {&registers.E}, {&registers.HL}}, //0x73
 	{0x74, "LD (HL),H", 1, load_from_r_to_rr, 1, 1, {&registers.H}, {&registers.HL}}, //0x74
 	{0x75, "LD (HL),L", 1, load_from_r_to_rr, 1, 1, {&registers.L}, {&registers.HL}}, //0x75
-	{0x76, "HALT", 1, NULL, 0, 0, {NULL}, {NULL}}, //0x76
+	{0x76, "HALT", 1, halt, 0, 0, {NULL}, {NULL}}, //0x76
 	{0x77, "LD (HL),A", 1, load_from_r_to_rr, 1, 1, {&registers.A}, {&registers.HL}}, //0x77
 	{0x78, "LD A,B", 1, load_r_from_r_prime, 2, 0, {&registers.A, &registers.B}, {NULL}}, //0x78
 	{0x79, "LD A,C", 1, load_r_from_r_prime, 2, 0, {&registers.A, &registers.C}, {NULL}}, //0x79
@@ -210,7 +212,7 @@ const sm83_instruction instruction_set[256] = {
 	{0xC8, "RET Z", 1, Z_return_from_function, 0, 0, {NULL}, {NULL}}, //0xC8
 	{0xC9, "RET", 1, unconditional_return_from_function, 0, 0, {NULL}, {NULL}}, //0xC9
 	{0xCA, "JP Z,nn", 3, Z_conditional_jump, 0, 0, {NULL}, {NULL}}, //0xCA
-	{0xCB, "CB op", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xCB
+	{0xCB, "CB op", 1, cb_operation, 0, 0, {NULL}, {NULL}}, //0xCB
 	{0xCC, "CALL Z,nn", 3, Z_call_function_nn, 0, 0, {NULL}, {NULL}}, //0xCC
 	{0xCD, "CALL nn", 3, call_function_nn, 0, 0, {NULL}, {NULL}}, //0xCD
 	{0xCE, "ADC n", 2, add_n_to_A_with_carry, 0, 0, {NULL}, {NULL}}, //0xCE
@@ -263,4 +265,10 @@ const sm83_instruction instruction_set[256] = {
 	{0xFD, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xFD
 	{0xFE, "CP n", 2, compare_n_with_A, 0, 0, {NULL}, {NULL}}, //0xFE
 	{0xFF, "RST 0x38", 1, restart_from_38, 0, 0, {NULL}, {NULL}} //0xFF
+};
+
+const sm83_instruction cb_instruction_set[256] = {
+	/*
+		{Opcode, "Opcode name", length of instruction, function pointer, no. 8-bit args, no. 16-bit args, {8-bit args refs.}, {16-bit args refs.}}
+	*/
 };

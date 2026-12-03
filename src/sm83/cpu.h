@@ -4,9 +4,14 @@
 #include <stdbool.h>
 #include "instr.h"
 
-void sm83_reset();
+extern bool cpu_halted;
+
+
 const sm83_instruction* sm83_fetch_cycle();
 bool sm83_execute_cycle(const sm83_instruction* instruction_ptr);
+bool is_cpu_halted();
+void set_cpu_halt_flag(bool halted);
+void sm83_reset();
 void increment_pc();
 
 typedef void (*execute_sm83_instruction)();

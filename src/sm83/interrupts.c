@@ -4,6 +4,7 @@
 #include "../utils/common.h"
 #include "interrupts.h"
 #include "control.h"
+#include "cpu.h"
 #include "operations.h"
 #include "registers.h"
 #include "address_bus.h"
@@ -135,8 +136,12 @@ void unset_joypad_flag() {
 
 void handle_interrupts() {
 	//TODO: Implement halt behaviour
-	if(master_interrupt) {
-		if((*interrupt_enable_register & *interrupt_flag_register) != 0) {
+	if(((*interrupt_enable_register & *interrupt_flag_register) & 0x1F)!= 0) {
+		if(is_cpu_halted()) {
+			increment_clock_one_tick();
+			set_cpu_halt_flag(false);
+		}
+		if(master_interrupt) {
 			bool vblank_enabled = IS_BIT_SET(*interrupt_enable_register, VBLANK_POSITION);
 			bool vblank_flagged = IS_BIT_SET(*interrupt_flag_register, VBLANK_POSITION);
 

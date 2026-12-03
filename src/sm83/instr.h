@@ -13,4 +13,7 @@ typedef struct {
 
 } sm83_instruction;
 
+extern bool has_cb_prefix;
+
 extern const sm83_instruction instruction_set[256];
+extern const sm83_instruction cb_instruction_set[256];

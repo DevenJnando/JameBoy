@@ -1,10 +1,19 @@
 #include <stdint.h>
 #include "control.h"
+#include "interrupts.h"
 #include "timer.h"
 #include "../cartridge/cartridge.h"
 #include "cpu.h"
 
-bool shutdown_signal_received = false;
+bool shutdown_signal = false;
+
+bool shutdown_signal_received() {
+	return shutdown_signal;
+}
+
+void set_shutdown_signal(bool shutdown) {
+	shutdown_signal = shutdown;
+}
 
 bool init_core() {
 	const char* default_rom_path = "../roms/Tetris (World) (Rev 1).gb";
@@ -24,12 +33,17 @@ bool init_core() {
 void core_loop() {
 	// initial fetch
 	const sm83_instruction* instruction_ptr = sm83_fetch_cycle();
-	while(!shutdown_signal_received) {
-		if(!sm83_execute_cycle(instruction_ptr)) {
-			shutdown_signal_received = true;
+	while(!shutdown_signal_received()) {
+		if(!is_cpu_halted()){
+			if(!sm83_execute_cycle(instruction_ptr)) {
+				set_shutdown_signal(true);
+			}
+			instruction_ptr = sm83_fetch_cycle();
+			// fetch comes after execute to emulate the fetch/execute overlap of the sm83 chip
+		} else {
+			increment_clock_one_tick();
 		}
-		instruction_ptr = sm83_fetch_cycle();
-		// fetch comes after execute to emulate the fetch/execute overlap of the sm83 chip
+		handle_interrupts();
 	}
 	
 }

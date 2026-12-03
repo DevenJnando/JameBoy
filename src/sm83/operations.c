@@ -1,12 +1,37 @@
+#include "../utils/common.h"
 #include "cpu.h"
 #include "control.h"
 #include "registers.h"
 #include "address_bus.h"
+#include "timer.h"
 #include "interrupts.h"
 
 void no_operation() {
 	increment_clock_one_tick();
 	increment_pc();
+}
+
+void halt() {
+	increment_clock_one_tick();
+	bool interrupt_pending = ((*interrupt_enable_register & *interrupt_flag_register) & 0x1F) != 0;
+	if(!master_interrupt && interrupt_pending) {
+		return;
+	} else {
+		set_cpu_halt_flag(true);
+		increment_pc();
+	}
+}
+
+void stop() {
+	increment_clock_one_tick();
+	increment_pc();
+	if(address_bus_read(registers.PC) != 0) {
+		printf("Corrupted STOP operation at %.4X: program counter value should have opcode 0x00\n", registers.PC);
+		set_shutdown_signal(true);
+	}
+	reset_timer();
+	set_cpu_halt_flag(true);
+	increment_clock_one_tick();
 }
 
 uint16_t get_uint16_from_pc() {
@@ -944,6 +969,16 @@ void sub_n_from_A_with_carry() {
 	increment_pc();
 }
 
+void complement_A() {
+	increment_clock_one_tick();
+
+	registers.A = ~registers.A;
+	set_sub_flag(true);
+	set_half_carry_flag(true);
+
+	increment_pc();
+}
+
 void compare_r_with_A(uint8_t* r) {
 	increment_clock_one_tick();
 
@@ -997,6 +1032,112 @@ void disable_interrupts() {
 	increment_clock_one_tick();
 
 	toggle_master_interrupt(false);
+
+	increment_pc();
+}
+
+void set_carry_flag_operation() {
+	increment_clock_one_tick();
+
+	set_carry_flag(true);
+	set_sub_flag(false);
+	set_half_carry_flag(false);
+
+	increment_pc();
+}
+
+void complement_carry_flag() {
+	increment_clock_one_tick();
+
+	if(get_carry_flag()) {
+		set_carry_flag(false);
+	} else {
+		set_carry_flag(true);
+	}
+
+	increment_pc();
+}
+
+void decimal_A_adjustment() {
+	increment_clock_one_tick();
+	if(!get_sub_flag()) {
+		if(get_carry_flag() || registers.A > 0x99) {
+			registers.A+=0x60;
+			set_carry_flag(true);
+		}
+		if(get_half_carry_flag() || (registers.A & 0x0F) > 0x09) {
+			registers.A+=0x6;
+		}
+	} else {
+		if(get_carry_flag()) {
+			registers.A-=0x60;
+		}
+		if(get_half_carry_flag()) {
+			registers.A-=0x6;
+		}
+	}
+	set_zero_flag(registers.A == 0);
+	set_half_carry_flag(false);
+	increment_pc();
+}
+
+void cb_operation() {
+	increment_clock_one_tick();
+
+	has_cb_prefix = true;
+	increment_pc();
+}
+
+void left_A_circular_bitshift() {
+	increment_clock_one_tick();
+
+	set_half_carry_flag(false);
+	set_carry_flag(IS_BIT_SET(registers.A, 7));
+	set_zero_flag(false);
+	set_sub_flag(false);
+	registers.A = (registers.A << 1) | (registers.A >> 7);
+
+	increment_pc();
+}
+
+void right_A_circular_bitshift() {
+	increment_clock_one_tick();
+
+	set_half_carry_flag(false);
+	set_carry_flag(IS_BIT_SET(registers.A, 0));
+	set_zero_flag(false);
+	set_sub_flag(false);
+	registers.A = (registers.A >> 1) | (registers.A << 7);
+
+	increment_pc();
+}
+
+void rotate_A_left() {
+	increment_clock_one_tick();
+
+	uint8_t old_value = registers.A;
+	registers.A = (registers.A << 1);
+	SET_BIT(registers.A, (get_carry_flag() << 0));
+
+	set_half_carry_flag(false);
+	set_carry_flag(IS_BIT_SET(old_value, 7));
+	set_zero_flag(false);
+	set_sub_flag(false);
+
+	increment_pc();
+}
+
+void rotate_A_right() {
+	increment_clock_one_tick();
+
+	uint8_t old_value = registers.A;
+	registers.A = (registers.A >> 1);
+	SET_BIT(registers.A, (get_carry_flag() << 7));
+
+	set_half_carry_flag(false);
+	set_carry_flag(IS_BIT_SET(old_value, 0));
+	set_zero_flag(false);
+	set_sub_flag(false);
 
 	increment_pc();
 }

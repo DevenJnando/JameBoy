@@ -2,6 +2,7 @@
 #include "registers.h"
 #include "address_bus.h"
 
+bool cpu_halted = false;
 registers_struct registers;
 
 void sm83_reset() {
@@ -13,6 +14,14 @@ void sm83_reset() {
 	registers.SP = 0xFFFE;
 	registers.PC = 0x0100;
 	registers.IME = false;
+}
+
+bool is_cpu_halted() {
+	return cpu_halted;
+}
+
+void set_cpu_halt_flag(bool halted) {
+	cpu_halted = halted;
 }
 
 const sm83_instruction* sm83_fetch_cycle() {

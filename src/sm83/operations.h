@@ -1,7 +1,12 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+/*
+	Miscellaneous instructions
+*/
 void no_operation(); // Passes a single clock tick
+void halt(); // Halts CPU execution until an interrupt is triggered
+void stop(); // Function intended to shift the GB to a "low power mode"
 
 /* 
 	Unsigned 8 and 16-bit retrievals from the program counter
@@ -177,6 +182,7 @@ void sub_r_from_A_with_carry(uint8_t* r); // Subtract value of A from another re
 void sub_HL_from_A_with_carry(); // Subs from the A register using the value of the address the HL register points to and the carry flag
 void sub_n_from_A(); // Sub value of A register from the next value on the program counter and saves result to A
 void sub_n_from_A_with_carry(); // Sub value of A register from the next value on the program counter with the carry flag and saves result to A
+void complement_A(); // Sets the value of A register to it's complement (bit flip)
 
 /*
 	Compare instructions
@@ -186,7 +192,19 @@ void compare_n_with_A(); // Functionally the same as sub_n_from_A but does not s
 void compare_HL_with_A(); // Functionally the same as sub_HL_from_A but does not save the result to A
 
 /*
-	Interrupt flag instructions
+	Flag instructions
 */
-void enable_interrupts();
-void disable_interrupts();
+void enable_interrupts(); // Enables the master interrupt flag (this takes one machine cycle)
+void disable_interrupts(); // Disables the master interrupt flag (this takes one machine cycle)
+void set_carry_flag_operation(); // Sets the carry flag and clears the subtract and half carry flags
+void complement_carry_flag(); // Flips the carry flag and clears the subtract and half carry flags
+void decimal_A_adjustment(); // Converts the hexidecimal representation of the A register to a decimal format
+
+/*
+	Bit shift/rotation instructions
+*/
+void cb_operation(); // Indicates that the following instruction on the program counter is a special instruction
+void left_A_circular_bitshift(); // Performs a left circular bitshift on the A register. If bit 7 is set, the carry flag is also set
+void right_A_circular_bitshift(); // Performs a right circular bitshift on the A register. If bit 0 is set, the carry flag is also set
+void rotate_A_left(); // Rotates the A register to the left through the carry flag
+void rotate_A_right(); // Rotates the A register to the right through the carry flag
