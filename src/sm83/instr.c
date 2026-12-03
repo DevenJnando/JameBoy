@@ -199,68 +199,68 @@ const sm83_instruction instruction_set[256] = {
 	{0xBD, "CP L", 1, compare_r_with_A, 1, 0, {&registers.L}, {NULL}}, //0xBD
 	{0xBE, "CP (HL)", 1, compare_HL_with_A, 0, 0, {NULL}, {NULL}}, //0xBE
 	{0xBF, "CP A", 1, compare_r_with_A, 1, 0, {&registers.A}, {NULL}}, //0xBF
-	{0xC0, "RET NZ", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xC0
-	{0xC1, "POP BC", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xC1
-	{0xC2, "JP NZ,nn", 3, NULL, 0, 0, {NULL}, {NULL}}, //0xC2
+	{0xC0, "RET NZ", 1, NZ_return_from_function, 0, 0, {NULL}, {NULL}}, //0xC0
+	{0xC1, "POP BC", 1, pop_rr_from_stack, 0, 1, {NULL}, {&registers.BC}}, //0xC1
+	{0xC2, "JP NZ,nn", 3, NZ_conditional_jump, 0, 0, {NULL}, {NULL}}, //0xC2
 	{0xC3, "JP nn", 3, unconditional_jump, 0, 0, {NULL}, {NULL}}, //0xC3
-	{0xC4, "CALL NZ,nn", 3, NULL, 0, 0, {NULL}, {NULL}}, //0xC4
-	{0xC5, "PUSH BC", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xC5
+	{0xC4, "CALL NZ,nn", 3, NZ_call_function_nn, 0, 0, {NULL}, {NULL}}, //0xC4
+	{0xC5, "PUSH BC", 1, push_rr_to_stack, 0, 1, {NULL}, {&registers.BC}}, //0xC5
 	{0xC6, "ADD n", 2, add_n_to_A, 0, 0, {NULL}, {NULL}}, //0xC6
-	{0xC7, "RST 0x00", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xC7
-	{0xC8, "RET Z", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xC8
-	{0xC9, "RET", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xC9
-	{0xCA, "JP Z,nn", 3, NULL, 0, 0, {NULL}, {NULL}}, //0xCA
+	{0xC7, "RST 0x00", 1, restart_from_00, 0, 0, {NULL}, {NULL}}, //0xC7
+	{0xC8, "RET Z", 1, Z_return_from_function, 0, 0, {NULL}, {NULL}}, //0xC8
+	{0xC9, "RET", 1, unconditional_return_from_function, 0, 0, {NULL}, {NULL}}, //0xC9
+	{0xCA, "JP Z,nn", 3, Z_conditional_jump, 0, 0, {NULL}, {NULL}}, //0xCA
 	{0xCB, "CB op", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xCB
-	{0xCC, "CALL Z,nn", 3, NULL, 0, 0, {NULL}, {NULL}}, //0xCC
-	{0xCD, "CALL nn", 3, NULL, 0, 0, {NULL}, {NULL}}, //0xCD
+	{0xCC, "CALL Z,nn", 3, Z_call_function_nn, 0, 0, {NULL}, {NULL}}, //0xCC
+	{0xCD, "CALL nn", 3, call_function_nn, 0, 0, {NULL}, {NULL}}, //0xCD
 	{0xCE, "ADC n", 2, add_n_to_A_with_carry, 0, 0, {NULL}, {NULL}}, //0xCE
-	{0xCF, "RST 0x08", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xCF
-	{0xD0, "RET NC", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xD0
-	{0xD1, "POP DE", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xD1
-	{0xD2, "JP NC,nn", 3, NULL, 0, 0, {NULL}, {NULL}}, //0xD2
+	{0xCF, "RST 0x08", 1, restart_from_08, 0, 0, {NULL}, {NULL}}, //0xCF
+	{0xD0, "RET NC", 1, NC_return_from_function, 0, 0, {NULL}, {NULL}}, //0xD0
+	{0xD1, "POP DE", 1, pop_rr_from_stack, 0, 1, {NULL}, {&registers.DE}}, //0xD1
+	{0xD2, "JP NC,nn", 3, NC_conditional_jump, 0, 0, {NULL}, {NULL}}, //0xD2
 	{0xD3, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xD3
-	{0xD4, "CALL NC,nn", 3, NULL, 0, 0, {NULL}, {NULL}}, //0xD4
-	{0xD5, "PUSH DE", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xD5
+	{0xD4, "CALL NC,nn", 3, NC_call_function_nn, 0, 0, {NULL}, {NULL}}, //0xD4
+	{0xD5, "PUSH DE", 1, push_rr_to_stack, 0, 1, {NULL}, {&registers.DE}}, //0xD5
 	{0xD6, "SUB n", 2, sub_n_from_A, 0, 0, {NULL}, {NULL}}, //0xD6
-	{0xD7, "RST 0x10", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xD7
-	{0xD8, "RET C", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xD8
-	{0xD9, "RETI", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xD9
-	{0xDA, "JP C,nn", 3, NULL, 0, 0, {NULL}, {NULL}}, //0xDA
+	{0xD7, "RST 0x10", 1, restart_from_10, 0, 0, {NULL}, {NULL}}, //0xD7
+	{0xD8, "RET C", 1, C_return_from_function, 0, 0, {NULL}, {NULL}}, //0xD8
+	{0xD9, "RETI", 1, unconditional_return_from_interrupt, 0, 0, {NULL}, {NULL}}, //0xD9
+	{0xDA, "JP C,nn", 3, C_conditional_jump, 0, 0, {NULL}, {NULL}}, //0xDA
 	{0xDB, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xDB
-	{0xDC, "CALL C,nn", 3, NULL, 0, 0, {NULL}, {NULL}}, //0xDC
+	{0xDC, "CALL C,nn", 3, C_call_function_nn, 0, 0, {NULL}, {NULL}}, //0xDC
 	{0xDD, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xDD
 	{0xDE, "SBC n", 2, sub_n_from_A_with_carry, 0, 0, {NULL}, {NULL}}, //0xDE
-	{0xDF, "RST 0x18", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xDF
+	{0xDF, "RST 0x18", 1, restart_from_18, 0, 0, {NULL}, {NULL}}, //0xDF
 	{0xE0, "LDH (n),A", 2, load_from_A_to_FF_n, 0, 0, {NULL}, {NULL}}, //0xE0
-	{0xE1, "POP HL", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xE1
+	{0xE1, "POP HL", 1, pop_rr_from_stack, 0, 1, {NULL}, {&registers.HL}}, //0xE1
 	{0xE2, "LDH (C),A", 1, load_from_A_to_FF_C, 0, 0, {NULL}, {NULL}}, //0xE2
 	{0xE3, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xE3
 	{0xE4, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xE4
-	{0xE5, "PUSH HL", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xE5
+	{0xE5, "PUSH HL", 1, push_rr_to_stack, 0, 1, {NULL}, {&registers.HL}}, //0xE5
 	{0xE6, "AND n", 2, and_n_with_A, 0, 0, {NULL}, {NULL}}, //0xE6
-	{0xE7, "RST 0x20", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xE7
+	{0xE7, "RST 0x20", 1, restart_from_20, 0, 0, {NULL}, {NULL}}, //0xE7
 	{0xE8, "ADD SP,e", 2, add_e_to_SP, 0, 0, {NULL}, {NULL}}, //0xE8
-	{0xE9, "JP HL", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xE9
-	{0xEA, "LD (nn),A", 3, NULL, 0, 0, {NULL}, {NULL}}, //0xEA
+	{0xE9, "JP HL", 1, unconditional_jump_to_HL, 0, 0, {NULL}, {NULL}}, //0xE9
+	{0xEA, "LD (nn),A", 3, load_nn_from_A, 0, 0, {NULL}, {NULL}}, //0xEA
 	{0xEB, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xEB
 	{0xEC, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xEC
 	{0xED, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xED
 	{0xEE, "XOR  n", 2, exclusive_or_A_to_n, 0, 0, {NULL}, {NULL}}, //0xEE
-	{0xEF, "RST 0x28", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xEF
+	{0xEF, "RST 0x28", 1, restart_from_28, 0, 0, {NULL}, {NULL}}, //0xEF
 	{0xF0, "LDH A,(n)", 2, load_to_A_from_FF_n, 0, 0, {NULL}, {NULL}}, //0xF0
-	{0xF1, "POP AF", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xF1
+	{0xF1, "POP AF", 1, pop_rr_from_stack, 0, 1, {NULL}, {&registers.AF}}, //0xF1
 	{0xF2, "LDH A,(C)", 1, load_to_A_from_FF_C, 0, 0, {NULL}, {NULL}}, //0xF2
 	{0xF3, "DI", 1, disable_interrupts, 0, 0, {NULL}, {NULL}}, //0xF3
 	{0xF4, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xF4
-	{0xF5, "PUSH AF", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xF5
+	{0xF5, "PUSH AF", 1, push_rr_to_stack, 0, 1, {NULL}, {&registers.AF}}, //0xF5
 	{0xF6, "OR n", 2, or_n_with_A, 0, 0, {NULL}, {NULL}}, //0xF6
-	{0xF7, "RST 0x30", 1, NULL, 0, 0, {NULL}, {NULL}}, //0xF7
+	{0xF7, "RST 0x30", 1, restart_from_30, 0, 0, {NULL}, {NULL}}, //0xF7
 	{0xF8, "LD HL,SP+e", 2, load_SP_plus_e_to_HL, 0, 0, {NULL}, {NULL}}, //0xF8
 	{0xF9, "LD SP,HL", 1, load_rr_from_rr_prime, 0, 2, {NULL}, {&registers.SP, &registers.HL}}, //0xF9
-	{0xFA, "LD A,(nn)", 3, NULL, 0, 0, {NULL}, {NULL}}, //0xFA
+	{0xFA, "LD A,(nn)", 3, load_to_A_from_nn, 0, 0, {NULL}, {NULL}}, //0xFA
 	{0xFB, "EI", 1, enable_interrupts, 0, 0, {NULL}, {NULL}}, //0xFB
 	{0xFC, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xFC
 	{0xFD, "UNDEF", 0, NULL, 0, 0, {NULL}, {NULL}}, //0xFD
 	{0xFE, "CP n", 2, compare_n_with_A, 0, 0, {NULL}, {NULL}}, //0xFE
-	{0xFF, "RST 0x38", 1, NULL, 0, 0, {NULL}, {NULL}} //0xFF
+	{0xFF, "RST 0x38", 1, restart_from_38, 0, 0, {NULL}, {NULL}} //0xFF
 };

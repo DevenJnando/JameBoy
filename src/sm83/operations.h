@@ -15,16 +15,62 @@ int8_t get_int8_from_pc(); // Gets a signed 8-bit integer from the program count
 	Unconditional jump instructions
 */
 void unconditional_jump(); // Jumps straight to specified address
+void unconditional_jump_to_HL(); // Jumps straight to the address specified by the HL register
 void unconditional_relative_jump(); // Jumps to the immediate 8-bit value on the program counter added to the program counter address
+void unconditional_return_from_function(); // Returns from a function back to the 16-bit address stored in the stack pointer 
+void unconditional_return_from_interrupt(); // Returns from an interrupt function by calling unconditional_return_from_function and then re-enables interrupts
 
 /*
-	Conditional relative jump instructions
+	Conditional jump instructions
 */
-void c_relative_jump_to_e(bool condition); // Conditional jump to relative address
-void NZ_relative_jump_to_e(); // Zero flag not set condition
-void Z_relative_jump_to_e(); // Zero flag set condition
-void NC_relative_jump_to_e(); // Carry flag not set condition
-void C_relative_jump_to_e(); // Carry flag set condition
+void c_conditional_jump(bool condition); // Conditional jump to the absolute 16-bit address on the program counter (jumps if true)
+void NZ_conditional_jump(); // Zero flag not set conditional jump
+void Z_conditional_jump(); // Zero flag set conditional jump
+void NC_conditional_jump(); // Carry flag not set conditional jump
+void C_conditional_jump(); // Carry flag set conditional jump
+void c_relative_jump_to_e(bool condition); // Conditional jump to relative address (jumps if true)
+void NZ_relative_jump_to_e(); // Zero flag not set conditional relative jump
+void Z_relative_jump_to_e(); // Zero flag set conditional relative jump
+void NC_relative_jump_to_e(); // Carry flag not set conditional relative jump
+void C_relative_jump_to_e(); // Carry flag set conditional relative jump
+void c_return_from_function(bool condition); // Conditional return from function (returns if true)
+void NZ_return_from_function(); // Zero flag not set conditional return
+void Z_return_from_function(); // Zero flag set conditional return
+void NC_return_from_function(); // Carry flag not set conditional return
+void C_return_from_function(); // Carry flag set conditional return
+
+/*
+	Unconditional call instructions
+*/
+void call_function_nn(); // Unconditional function call to the next immediate address as specified by the values the program counter points to
+
+/*
+	Conditional call instructions
+*/
+void c_call_function_nn(bool condition); // Conditional function call to the next immediate address as specified by the values the program counter points to
+void NZ_call_function_nn(); // Zero flag not set conditional call
+void Z_call_function_nn(); // Zero flag set conditional call
+void NC_call_function_nn(); // Carry flag not set conditional call
+void C_call_function_nn(); // Carry flag set conditional call
+
+/*
+	Restart/Explicit call instructions
+*/
+void restart_from_n(uint8_t n); // Explicitly sets the program counter to a designated address with the 00 prefix
+void restart_from_00(); // Sets program counter to 0x0000
+void restart_from_08(); // Sets program counter to 0x0008
+void restart_from_10(); // Sets program counter to 0x0010
+void restart_from_18(); // Sets program counter to 0x0018
+void restart_from_20(); // Sets program counter to 0x0020
+void restart_from_28(); // Sets program counter to 0x0028
+void restart_from_30(); // Sets program counter to 0x0030
+void restart_from_38(); // Sets program counter to 0x0038
+
+/*
+	Stack instructions
+*/
+void pop_rr_from_stack(uint8_t* rr); // Pops the stack pointer and saves the result to the register rr (directly affects flags when writing to the AF register)
+void push_rr_to_stack(uint8_t* rr); // Pushes the value from the 16-bit register rr to the stack pointer
 
 /*
 	8-bit load instructions
@@ -36,6 +82,7 @@ void load_to_A_inc_HL(); // Loads the value from the address stored in the HL re
 void load_to_A_dec_HL(); // Loads the value from the address stored in the HL register to the A register and decrements HL
 void load_to_A_from_FF_C(); // Loads the value from the address stored in the C register with FF as the high byte to the A register
 void load_to_A_from_FF_n(); // Loads the value from the next immediate address with FF as the high byte to the A register
+void load_to_A_from_nn(); // Loads the value from the next immediate address pointed to by the program counter to the A register
 
 // Writes
 void load_from_r_to_rr(uint8_t* r, uint16_t* rr); // Writes the 8-bit value contained in register r to the 16-bit address specified by register rr
@@ -47,6 +94,7 @@ void load_from_A_to_FF_n(); // Writes the value from the A register to a 16-bit 
 
 // Reads + Writes
 void load_r_from_r_prime(uint8_t* r, uint8_t* r_prime); // Loads the value in some register r prime to another register r
+void load_nn_from_A(); // Loads the data from the A register to the next immediate address value specified by the program counter
 
 /*
 	16-bit load instructions

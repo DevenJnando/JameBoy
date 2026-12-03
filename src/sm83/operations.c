@@ -25,7 +25,7 @@ int16_t get_int16_from_pc() {
 	increment_pc();
 	int8_t address_chunk_2 = address_bus_read(registers.PC);
 	increment_clock_one_tick();
-	int16_t new_address = ((int16_t)address_chunk_2 << 8 | address_chunk_1);
+	int16_t new_address = ((int16_t)address_chunk_2 << 8) | address_chunk_1;
 	return new_address;
 }
 
@@ -42,58 +42,284 @@ int8_t get_int8_from_pc() {
 void unconditional_jump() {
 	increment_clock_one_tick();
 
+	increment_clock_one_tick();
 	increment_pc();
 	uint16_t new_address = get_uint16_from_pc();
-
-	increment_clock_one_tick();
 	registers.PC = new_address;
+}
+
+void unconditional_jump_to_HL() {
+	increment_clock_one_tick();
+	registers.PC = registers.HL;
 }
 
 void unconditional_relative_jump() {
 	increment_clock_one_tick();
 
-	increment_pc();
 	increment_clock_one_tick();
+	increment_pc();
 	int8_t relative_address = get_int8_from_pc();
 
 	increment_clock_one_tick();
 	registers.PC = registers.PC + relative_address;
 }
 
+void unconditional_return_from_function() {
+	increment_clock_one_tick();
+
+	increment_clock_one_tick();
+	uint8_t pc_lo = address_bus_read(registers.SP);
+	increment_sp();
+
+	increment_clock_one_tick();
+	uint8_t pc_hi = address_bus_read(registers.SP);
+	increment_sp();
+
+	increment_clock_one_tick();
+	uint16_t pc_address = ((uint16_t)pc_hi << 8) | pc_lo;
+	registers.PC = pc_address;
+}
+
+void unconditional_return_from_interrupt() {
+	unconditional_return_from_function();
+	toggle_master_interrupt(true);
+}
+
+void c_conditional_jump(bool condition) {
+	increment_clock_one_tick();
+
+	if(condition) {
+		increment_clock_one_tick();
+		increment_pc();
+		uint16_t pc_address = get_uint16_from_pc();
+		registers.PC = pc_address;
+	} else {
+		increment_pc();
+	}
+}
+
+void NZ_conditional_jump() {
+	c_conditional_jump(get_zero_flag() == false);
+}
+
+void Z_conditional_jump() {
+	c_conditional_jump(get_zero_flag() == true);
+}
+
+void NC_conditional_jump() {
+	c_conditional_jump(get_carry_flag() == false);
+}
+
+void C_conditional_jump() {
+	c_conditional_jump(get_carry_flag() == true);
+}
+
 void c_relative_jump_to_e(bool condition) {
 	increment_clock_one_tick();
 
+	increment_clock_one_tick();
 	increment_pc();
 	int8_t relative_address = get_int8_from_pc();
 
-	increment_clock_one_tick();
-	increment_pc();
-
 	if(condition) {
-		registers.PC = registers.PC + relative_address;
 		increment_clock_one_tick();
+		registers.PC = registers.PC + relative_address;
+	} else {
+		increment_pc();
 	}
 }
 
 void NZ_relative_jump_to_e() {
-	c_relative_jump_to_e(!get_zero_flag());
+	c_relative_jump_to_e(get_zero_flag() == false);
 }
 
 void Z_relative_jump_to_e() {
-	c_relative_jump_to_e(get_zero_flag());
+	c_relative_jump_to_e(get_zero_flag() == true);
 }
 
 void NC_relative_jump_to_e() {
-	c_relative_jump_to_e(!get_carry_flag());
+	c_relative_jump_to_e(get_carry_flag() == false);
 }
 
 void C_relative_jump_to_e() {
-	c_relative_jump_to_e(get_carry_flag());
+	c_relative_jump_to_e(get_carry_flag() == true);
+}
+
+void c_return_from_function(bool condition) {
+	increment_clock_one_tick();
+	if(condition) {
+		unconditional_return_from_function();
+
+	} else{
+		increment_clock_one_tick();
+		increment_pc();
+	}
+}
+
+void NZ_return_from_function() {
+	c_return_from_function(get_zero_flag() == false);
+}
+
+void Z_return_from_function() {
+	c_return_from_function(get_zero_flag() == true);
+}
+
+void NC_return_from_function() {
+	c_return_from_function(get_carry_flag() == false);
+}
+
+void C_return_from_function() {
+	c_return_from_function(get_carry_flag() == true);
+}
+
+void call_function_nn() {
+	increment_clock_one_tick();
+
+	increment_clock_one_tick();
+	increment_pc();
+	uint8_t pc_lo = get_uint8_from_pc();
+
+	increment_clock_one_tick();
+	increment_pc();
+	uint8_t pc_hi = get_uint8_from_pc();
+
+	increment_clock_one_tick();
+	decrement_sp();
+	address_bus_write(registers.SP, pc_hi);
+
+	increment_clock_one_tick();
+	decrement_sp();
+	address_bus_write(registers.SP, pc_lo);
+
+	increment_clock_one_tick();
+	uint16_t new_address = ((uint16_t)pc_hi << 8) | pc_lo;
+	registers.PC = new_address;
+}
+
+void c_call_function_nn(bool condition) {
+	if(condition) {
+		call_function_nn();
+	} else {
+		increment_clock_one_tick();
+		increment_clock_one_tick();
+		increment_clock_one_tick();
+		increment_pc();
+	}
+}
+
+void NZ_call_function_nn() {
+	c_call_function_nn(get_zero_flag() == false);
+}
+
+void Z_call_function_nn() {
+	c_call_function_nn(get_zero_flag() == true);
+}
+
+void NC_call_function_nn() {
+	c_call_function_nn(get_carry_flag() == false);
+}
+
+void C_call_function_nn() {
+	c_call_function_nn(get_carry_flag() == true);
+}
+
+void restart_from_n(uint8_t n) {
+	increment_clock_one_tick();
+
+	increment_clock_one_tick();
+	uint8_t pc_hi = (uint8_t)(registers.PC >> 8);
+	uint8_t pc_lo = (uint8_t)registers.PC;
+
+	increment_clock_one_tick();
+	decrement_sp();
+	address_bus_write(registers.SP, pc_hi);
+
+	increment_clock_one_tick();
+	decrement_sp();
+	address_bus_write(registers.SP, pc_lo);
+
+	registers.PC = (uint16_t)n;
+
+}
+
+void restart_from_00() {
+	uint8_t address_suffix = 0x00;
+	restart_from_n(address_suffix);
+}
+
+void restart_from_08() {
+	uint8_t address_suffix = 0x08;
+	restart_from_n(address_suffix);
+}
+
+void restart_from_10() {
+	uint8_t address_suffix = 0x10;
+	restart_from_n(address_suffix);
+}
+
+void restart_from_18() {
+	uint8_t address_suffix = 0x18;
+	restart_from_n(address_suffix);
+}
+
+void restart_from_20() {
+	uint8_t address_suffix = 0x20;
+	restart_from_n(address_suffix);
+}
+
+void restart_from_28() {
+	uint8_t address_suffix = 0x28;
+	restart_from_n(address_suffix);
+}
+
+void restart_from_30() {
+	uint8_t address_suffix = 0x30;
+	restart_from_n(address_suffix);
+}
+
+void restart_from_38() {
+	uint8_t address_suffix = 0x38;
+	restart_from_n(address_suffix);
+}
+
+void pop_rr_from_stack(uint16_t* rr) {
+	increment_clock_one_tick();
+	uint8_t rr_lo = address_bus_read(registers.SP);
+	increment_sp();
+
+	increment_clock_one_tick();
+	uint8_t rr_hi = address_bus_read(registers.SP);
+	increment_sp();
+
+	increment_clock_one_tick();
+	uint16_t register_value = ((uint16_t)rr_hi << 8) | rr_lo;
+	*rr = register_value;
+
+	increment_pc();
+}
+
+void push_rr_to_stack(uint16_t* rr) {
+	increment_clock_one_tick();
+
+	increment_clock_one_tick();
+	decrement_sp();
+
+	increment_clock_one_tick();
+	uint8_t r_hi = (uint8_t)*rr >> 8;
+	uint8_t r_lo = (uint8_t)*rr;
+	address_bus_write(registers.SP, r_hi);
+
+	increment_clock_one_tick();
+	decrement_sp();
+	address_bus_write(registers.SP, r_lo);
+
+	increment_pc();
 }
 
 void load_uint8_to_r(uint8_t* r) {
 	increment_clock_one_tick();
 
+	increment_clock_one_tick();
 	increment_pc();
 	uint8_t address_to_load = get_uint8_from_pc();
 	*r = address_to_load;
@@ -104,9 +330,9 @@ void load_uint8_to_r(uint8_t* r) {
 void load_rr_to_r(uint8_t* r, uint16_t* rr) {
 	increment_clock_one_tick();
 
+	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
 	*r = value;
-	increment_clock_one_tick();
 
 	increment_pc();
 }
@@ -127,9 +353,10 @@ void load_to_A_from_FF_C() {
 	uint16_t FF_prefix = 0xFF00;
 	uint8_t value_of_C = registers.C;
 	uint16_t full_address = FF_prefix + value_of_C;
+
+	increment_clock_one_tick();
 	uint8_t value_for_A = address_bus_read(full_address);
 	registers.A = value_for_A;
-	increment_clock_one_tick();
 
 	increment_pc();
 }
@@ -139,15 +366,28 @@ void load_to_A_from_FF_n() {
 
 	uint16_t FF_prefix = 0xFF00;
 
+	increment_clock_one_tick();
 	increment_pc();
 	uint8_t immediate_address = get_uint8_from_pc();
 
+	increment_clock_one_tick();
 	uint16_t full_address = FF_prefix + immediate_address;
 	uint8_t value_for_A = address_bus_read(full_address);
 	registers.A = value_for_A;
-	increment_clock_one_tick();
 
 	increment_pc();
+}
+
+void load_to_A_from_nn() {
+	increment_clock_one_tick();
+
+	increment_clock_one_tick();
+	increment_pc();
+	uint16_t address_to_load = get_uint16_from_pc();
+	registers.A = address_bus_read(address_to_load);
+
+	increment_pc();
+
 }
 
 void load_from_r_to_rr(uint8_t* r, uint16_t* rr) {
@@ -187,9 +427,10 @@ void load_from_A_to_FF_C() {
 
 	uint16_t FF_prefix = 0xFF00;
 	uint8_t value_of_C = registers.C;
+
+	increment_clock_one_tick();
 	uint16_t full_address = FF_prefix + value_of_C;
 	address_bus_write(full_address, registers.A);
-	increment_clock_one_tick();
 
 	increment_pc();
 }
@@ -199,12 +440,13 @@ void load_from_A_to_FF_n() {
 
 	uint16_t FF_prefix = 0xFF00;
 
+	increment_clock_one_tick();
 	increment_pc();
 	uint8_t immediate_address = get_uint8_from_pc();
 
+	increment_clock_one_tick();
 	uint16_t full_address = FF_prefix + immediate_address;
 	address_bus_write(full_address, registers.A);
-	increment_clock_one_tick();
 
 	increment_pc();
 }
@@ -213,6 +455,17 @@ void load_r_from_r_prime(uint8_t* r, uint8_t* r_prime) {
 	increment_clock_one_tick();
 
 	*r = *r_prime;
+
+	increment_pc();
+}
+
+void load_nn_from_A() {
+	increment_clock_one_tick();
+
+	increment_clock_one_tick();
+	increment_pc();
+	uint16_t address_to_write = get_uint16_from_pc();
+	address_bus_write(address_to_write, registers.A);
 
 	increment_pc();
 }
@@ -363,10 +616,10 @@ void and_r_with_A(uint8_t* r) {
 
 void and_n_with_A() {
 	increment_clock_one_tick();
-	increment_pc();
-	uint8_t n = address_bus_read(registers.PC);
 
 	increment_clock_one_tick();
+	increment_pc();
+	uint8_t n = address_bus_read(registers.PC);
 	uint8_t result = registers.A & n;
 	set_zero_flag((result == 0));
 	set_sub_flag(false);
