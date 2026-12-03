@@ -1084,7 +1084,7 @@ void decimal_A_adjustment() {
 void cb_operation() {
 	increment_clock_one_tick();
 
-	has_cb_prefix = true;
+	set_cb_prefix(true);
 	increment_pc();
 }
 

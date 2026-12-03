@@ -3,8 +3,6 @@
 #include "operations.h"
 #include "registers.h"
 
-bool has_cb_prefix = false;
-
 const sm83_instruction instruction_set[256] = {
 	/* 
 		{Opcode, "Opcode name", length of instruction, function pointer, no. 8-bit args, no. 16-bit args, {8-bit args refs.}, {16-bit args refs.}}

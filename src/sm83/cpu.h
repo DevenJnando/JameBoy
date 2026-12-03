@@ -5,12 +5,14 @@
 #include "instr.h"
 
 extern bool cpu_halted;
-
+extern bool has_cb_prefix;
 
 const sm83_instruction* sm83_fetch_cycle();
 bool sm83_execute_cycle(const sm83_instruction* instruction_ptr);
 bool is_cpu_halted();
 void set_cpu_halt_flag(bool halted);
+bool opcode_has_cb_prefix();
+void set_cb_prefix(bool has_prefix);
 void sm83_reset();
 void increment_pc();
 

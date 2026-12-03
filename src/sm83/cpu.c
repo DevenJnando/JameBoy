@@ -3,6 +3,7 @@
 #include "address_bus.h"
 
 bool cpu_halted = false;
+bool has_cb_prefix = false;
 registers_struct registers;
 
 void sm83_reset() {
@@ -24,10 +25,23 @@ void set_cpu_halt_flag(bool halted) {
 	cpu_halted = halted;
 }
 
+bool opcode_has_cb_prefix() {
+	return has_cb_prefix;
+}
+
+void set_cb_prefix(bool has_prefix) {
+	has_cb_prefix = has_prefix;
+}
+
 const sm83_instruction* sm83_fetch_cycle() {
 	uint8_t opcode = address_bus_read(registers.PC);
-	const sm83_instruction* instruction_ptr = &instruction_set[opcode];
-	return instruction_ptr;
+	if(opcode_has_cb_prefix()) {
+		const sm83_instruction* cb_instruction_ptr = &cb_instruction_set[opcode];
+		return cb_instruction_ptr;
+	} else {
+		const sm83_instruction* instruction_ptr = &instruction_set[opcode];
+		return instruction_ptr;
+	}
 }
 
 bool sm83_execute_cycle(const sm83_instruction* instruction_ptr) {
