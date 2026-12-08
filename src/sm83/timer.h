@@ -32,3 +32,4 @@ bool check_for_tima_increment(const uint16_t old_clock_value);
 void increment_tima();
 void toggle_tac(bool enable);
 void set_tima_clock_frequency(const uint8_t clock_select);
+void increment_clock_one_tick();

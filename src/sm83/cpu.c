@@ -1,6 +1,7 @@
 #include "cpu.h"
 #include "registers.h"
 #include "address_bus.h"
+#include "../logger/logger.h"
 
 bool cpu_halted = false;
 bool has_cb_prefix = false;
@@ -14,7 +15,6 @@ void sm83_reset() {
 	registers.HL = 0x014D;
 	registers.SP = 0xFFFE;
 	registers.PC = 0x0100;
-	registers.IME = false;
 }
 
 bool is_cpu_halted() {
@@ -106,4 +106,18 @@ bool sm83_execute_cycle(const sm83_instruction* instruction_ptr) {
 			return true;
 		}
 	}
+}
+
+void dump_register_values(const sm83_instruction* instruction_ptr) {
+	sm83_instruction instruction = *instruction_ptr;
+	char* opcode = instruction.opcode;
+	write_to_logger("AF: %.2X%.2X BC: %.2X%.2X DE: %.2X%.2X HL: %.2X%.2X SP: %.4X PC: %.4X Current instruction: %s (%.2X %.2X %.2X %.2X)\n", 
+		15,
+		registers.A, registers.F, registers.B, registers.C, 
+		registers.D, registers.E, registers.H, registers.L, 
+		registers.SP, registers.PC, opcode, 
+		address_bus_read(registers.PC),
+		address_bus_read(registers.PC + 1),
+		address_bus_read(registers.PC + 2),
+		address_bus_read(registers.PC + 3));
 }

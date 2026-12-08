@@ -2,6 +2,7 @@
 #include "operations_cb.h"
 #include "registers.h"
 #include "address_bus.h"
+#include "cpu.h"
 #include "control.h"
 
 void rotate_left_circular_r(uint8_t* r) {
@@ -14,6 +15,7 @@ void rotate_left_circular_r(uint8_t* r) {
 	set_zero_flag(*r == 0);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void rotate_left_circular_rr(uint16_t* rr) {
@@ -31,6 +33,7 @@ void rotate_left_circular_rr(uint16_t* rr) {
 	address_bus_write(*rr, value);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void rotate_right_circular_r(uint8_t* r) {
@@ -43,6 +46,7 @@ void rotate_right_circular_r(uint8_t* r) {
 	set_zero_flag(*r == 0);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void rotate_right_circular_rr(uint16_t* rr) {
@@ -60,6 +64,7 @@ void rotate_right_circular_rr(uint16_t* rr) {
 	address_bus_write(*rr, value);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void rotate_left_r(uint8_t* r) {
@@ -71,13 +76,14 @@ void rotate_left_r(uint8_t* r) {
 	if(carry_flag_state) {
 		*r = SET_BIT(*r, SET_BIT_0);
 	} else {
-		*r = SET_BIT(*r, UNSET_BIT_0);
+		*r = UNSET_BIT(*r, UNSET_BIT_0);
 	}
 	set_half_carry_flag(false);
 	set_sub_flag(false);
 	set_zero_flag(*r == 0);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void rotate_left_rr(uint16_t* rr) {
@@ -93,7 +99,7 @@ void rotate_left_rr(uint16_t* rr) {
 	if(carry_flag_state) {
 		value = SET_BIT(value, SET_BIT_0);
 	} else {
-		value = SET_BIT(value, UNSET_BIT_0);
+		value = UNSET_BIT(value, UNSET_BIT_0);
 	}
 	set_half_carry_flag(false);
 	set_sub_flag(false);
@@ -101,6 +107,7 @@ void rotate_left_rr(uint16_t* rr) {
 	address_bus_write(*rr, value);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void rotate_right_r(uint8_t* r) {
@@ -112,13 +119,14 @@ void rotate_right_r(uint8_t* r) {
 	if(carry_flag_state) {
 		*r = SET_BIT(*r, SET_BIT_7);
 	} else {
-		*r = SET_BIT(*r, UNSET_BIT_7);
+		*r = UNSET_BIT(*r, UNSET_BIT_7);
 	}
 	set_half_carry_flag(false);
 	set_sub_flag(false);
 	set_zero_flag(*r == 0);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void rotate_right_rr(uint16_t* rr) {
@@ -134,7 +142,7 @@ void rotate_right_rr(uint16_t* rr) {
 	if(carry_flag_state) {
 		value = SET_BIT(value, SET_BIT_7);
 	} else {
-		value = SET_BIT(value, UNSET_BIT_7);
+		value = UNSET_BIT(value, UNSET_BIT_7);
 	}
 	set_half_carry_flag(false);
 	set_sub_flag(false);
@@ -142,6 +150,7 @@ void rotate_right_rr(uint16_t* rr) {
 	address_bus_write(*rr, value);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void shift_left_arithmetic_r(uint8_t* r) {
@@ -149,12 +158,13 @@ void shift_left_arithmetic_r(uint8_t* r) {
 
 	set_carry_flag(IS_BIT_SET(*r, 7));
 	*r = (*r << 1);
-	*r = SET_BIT(*r, UNSET_BIT_0);
+	*r = UNSET_BIT(*r, UNSET_BIT_0);
 	set_half_carry_flag(false);
 	set_sub_flag(false);
 	set_zero_flag(*r == 0);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void shift_left_arithmetic_rr(uint16_t* rr) {
@@ -166,13 +176,14 @@ void shift_left_arithmetic_rr(uint16_t* rr) {
 	increment_clock_one_tick();
 	set_carry_flag(IS_BIT_SET(value, 7));
 	value = (value << 1);
-	value = SET_BIT(value, UNSET_BIT_0);
+	value = UNSET_BIT(value, UNSET_BIT_0);
 	set_half_carry_flag(false);
 	set_sub_flag(false);
 	set_zero_flag(value == 0);
 	address_bus_write(*rr, value);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void shift_right_arithmetic_r(uint8_t* r) {
@@ -184,13 +195,14 @@ void shift_right_arithmetic_r(uint8_t* r) {
 	if(bit_7_state) {
 		*r = SET_BIT(*r, SET_BIT_7);
 	} else {
-		*r = SET_BIT(*r, UNSET_BIT_7);
+		*r = UNSET_BIT(*r, UNSET_BIT_7);
 	}
 	set_half_carry_flag(false);
 	set_sub_flag(false);
 	set_zero_flag(*r == 0);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void shift_right_arithmetic_rr(uint16_t* rr) {
@@ -206,7 +218,7 @@ void shift_right_arithmetic_rr(uint16_t* rr) {
 	if(bit_7_state) {
 		value = SET_BIT(value, SET_BIT_7);
 	} else {
-		value = SET_BIT(value, UNSET_BIT_7);
+		value = UNSET_BIT(value, UNSET_BIT_7);
 	}
 	set_half_carry_flag(false);
 	set_sub_flag(false);
@@ -214,6 +226,7 @@ void shift_right_arithmetic_rr(uint16_t* rr) {
 	address_bus_write(*rr, value);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void shift_right_logical_r(uint8_t* r) {
@@ -221,12 +234,13 @@ void shift_right_logical_r(uint8_t* r) {
 
 	set_carry_flag(IS_BIT_SET(*r, 0));
 	*r = (*r >> 1);
-	*r = SET_BIT(*r, UNSET_BIT_7);
+	*r = UNSET_BIT(*r, UNSET_BIT_7);
 	set_half_carry_flag(false);
 	set_sub_flag(false);
 	set_zero_flag(*r == 0);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void shift_right_logical_rr(uint16_t* rr) {
@@ -238,13 +252,14 @@ void shift_right_logical_rr(uint16_t* rr) {
 	increment_clock_one_tick();
 	set_carry_flag(IS_BIT_SET(value, 0));
 	value = (value >> 1);
-	value = SET_BIT(value, UNSET_BIT_7);
+	value = UNSET_BIT(value, UNSET_BIT_7);
 	set_half_carry_flag(false);
 	set_sub_flag(false);
 	set_zero_flag(value == 0);
 	address_bus_write(*rr, value);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void swap_bits_r(uint8_t* r) {
@@ -257,6 +272,7 @@ void swap_bits_r(uint8_t* r) {
 	set_zero_flag(*r == 0);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void swap_bits_rr(uint16_t* rr) {
@@ -273,6 +289,7 @@ void swap_bits_rr(uint16_t* rr) {
 	address_bus_write(*rr, value);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void test_bit_n_r(uint8_t* r, uint8_t n) {
@@ -283,6 +300,7 @@ void test_bit_n_r(uint8_t* r, uint8_t n) {
 	set_zero_flag(IS_BIT_SET(*r, n));
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void test_bit_n_rr(uint16_t* rr, uint8_t n) {
@@ -297,14 +315,16 @@ void test_bit_n_rr(uint16_t* rr, uint8_t n) {
 	address_bus_write(*rr, value);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void reset_bit_n_r(uint8_t* r, uint8_t n) {
 	increment_clock_one_tick();
 
-	*r = SET_BIT(*r, (0 << n));
+	*r = UNSET_BIT(*r, ~(1 << n));
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void reset_bit_n_rr(uint16_t* rr, uint8_t n) {
@@ -313,10 +333,11 @@ void reset_bit_n_rr(uint16_t* rr, uint8_t n) {
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
 
-	value = SET_BIT(value, (0 << n));
+	value = UNSET_BIT(value, ~(1 << n));
 	address_bus_write(*rr, value);
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void set_bit_n_r(uint8_t* r, uint8_t n) {
@@ -325,6 +346,7 @@ void set_bit_n_r(uint8_t* r, uint8_t n) {
 	*r = SET_BIT(*r, (1 << n));
 
 	increment_pc();
+	set_cb_prefix(false);
 }
 
 void set_bit_n_rr(uint16_t* rr, uint8_t n) {
@@ -337,4 +359,5 @@ void set_bit_n_rr(uint16_t* rr, uint8_t n) {
 	address_bus_write(*rr, value);
 
 	increment_pc();
+	set_cb_prefix(false);
 }

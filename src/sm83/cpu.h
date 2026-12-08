@@ -15,6 +15,7 @@ bool opcode_has_cb_prefix();
 void set_cb_prefix(bool has_prefix);
 void sm83_reset();
 void increment_pc();
+void dump_register_values();
 
 typedef void (*execute_sm83_instruction)();
 typedef void (*execute_sm83_instruction_uint8_one_arg_uint16_one_arg)(uint8_t* arg1, uint16_t* arg2);

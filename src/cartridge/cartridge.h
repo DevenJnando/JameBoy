@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stdbool.h>
+#include "cartridge_type.h"
 #define MAX_CARTRIDGE_SIZE 0x800000
 
 extern uint8_t cartridge_rom_data[MAX_CARTRIDGE_SIZE];
@@ -24,6 +25,7 @@ typedef struct {
 
 extern bool cartridge_loaded;
 extern cartridge_headers* cart_header;
+extern cartridge_hardware_details hardware_details;
 
 bool load_cartridge_data(const char* filename);
 void print_cart_info();

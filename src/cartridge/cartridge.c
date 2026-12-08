@@ -5,6 +5,7 @@
 uint8_t cartridge_rom_data[MAX_CARTRIDGE_SIZE];
 bool cartridge_loaded = false;
 cartridge_headers* cart_header = (cartridge_headers*)(cartridge_rom_data + 0x0100);
+cartridge_hardware_details hardware_details;
 
 void print_cart_info() {
 	printf("Entry points at each byte: %.2X %.2X %.2X %.2X \n", 
@@ -32,15 +33,16 @@ void print_cart_info() {
 }
 
 bool load_cartridge_data(const char* filename) {
-	FILE* cart;
-	cart = fopen(filename, "r");
+	FILE* cart = fopen(filename, "r");
 	if(cart == NULL) {
 		printf("Failed to load specified file: %s \n", filename);
 		return cartridge_loaded;
 	}
-	fread(cartridge_rom_data, sizeof(char*), MAX_CARTRIDGE_SIZE, cart);
+	fread(cartridge_rom_data, sizeof(uint8_t), MAX_CARTRIDGE_SIZE, cart);
 	fclose(cart);
 	printf("Loaded catridge ROM %s with size of %li \n", filename, sizeof(cartridge_rom_data));
+	hardware_details = get_cartridge_hardware_details(cart_header->cartridge_type);
+	printf("Cartridge identified as type %s \n", hardware_details.type_name);
 	cartridge_loaded = true;
 	return cartridge_loaded;
 }

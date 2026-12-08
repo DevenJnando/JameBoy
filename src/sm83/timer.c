@@ -123,3 +123,9 @@ void set_tima_clock_frequency(const uint8_t clock_select) {
 			exit(1);
 	}
 }
+
+void increment_clock_one_tick() {
+	// A functional CPU cycle is 1MHz whereas the operating frequency is 4MHz, therefore one tick is 4 clock cycles.
+	//sm83_clock_counter += 4;
+	advance_clock_timer(4);
+}

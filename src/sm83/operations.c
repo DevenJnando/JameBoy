@@ -1,4 +1,5 @@
 #include "../utils/common.h"
+#include "../logger/logger.h"
 #include "cpu.h"
 #include "control.h"
 #include "registers.h"
@@ -26,8 +27,7 @@ void stop() {
 	increment_clock_one_tick();
 	increment_pc();
 	if(address_bus_read(registers.PC) != 0) {
-		printf("Corrupted STOP operation at %.4X: program counter value should have opcode 0x00\n", registers.PC);
-		set_shutdown_signal(true);
+		write_to_logger("Corrupted STOP operation at %.4X: program counter value should have opcode 0x00 has value: %.2X \n", 2, registers.PC, address_bus_read(registers.PC));
 	}
 	reset_timer();
 	set_cpu_halt_flag(true);
@@ -60,16 +60,16 @@ uint8_t get_uint8_from_pc() {
 }
 
 int8_t get_int8_from_pc() {
-	int8_t address = address_bus_read(registers.PC);
+	int8_t address = (int8_t)address_bus_read(registers.PC);
 	return address;
 }
 
 void unconditional_jump() {
 	increment_clock_one_tick();
-
-	increment_clock_one_tick();
 	increment_pc();
+	increment_clock_one_tick();
 	uint16_t new_address = get_uint16_from_pc();
+	increment_pc();
 	registers.PC = new_address;
 }
 
@@ -87,10 +87,12 @@ void unconditional_relative_jump() {
 
 	increment_clock_one_tick();
 	registers.PC = registers.PC + relative_address;
+	increment_pc();
 }
 
 void unconditional_return_from_function() {
 	increment_clock_one_tick();
+	increment_pc();
 
 	increment_clock_one_tick();
 	uint8_t pc_lo = address_bus_read(registers.SP);
@@ -113,13 +115,12 @@ void unconditional_return_from_interrupt() {
 void c_conditional_jump(bool condition) {
 	increment_clock_one_tick();
 
+	increment_pc();
+	uint16_t pc_address = get_uint16_from_pc();
+	increment_pc();
 	if(condition) {
 		increment_clock_one_tick();
-		increment_pc();
-		uint16_t pc_address = get_uint16_from_pc();
 		registers.PC = pc_address;
-	} else {
-		increment_pc();
 	}
 }
 
@@ -148,7 +149,8 @@ void c_relative_jump_to_e(bool condition) {
 
 	if(condition) {
 		increment_clock_one_tick();
-		registers.PC = registers.PC + relative_address;
+		registers.PC = (registers.PC + relative_address) & 0xFFFF;
+		increment_pc();
 	} else {
 		increment_pc();
 	}
@@ -174,7 +176,6 @@ void c_return_from_function(bool condition) {
 	increment_clock_one_tick();
 	if(condition) {
 		unconditional_return_from_function();
-
 	} else{
 		increment_clock_one_tick();
 		increment_pc();
@@ -202,11 +203,15 @@ void call_function_nn() {
 
 	increment_clock_one_tick();
 	increment_pc();
-	uint8_t pc_lo = get_uint8_from_pc();
+	uint8_t pc_value_lo = get_uint8_from_pc();
 
 	increment_clock_one_tick();
 	increment_pc();
-	uint8_t pc_hi = get_uint8_from_pc();
+	uint8_t pc_value_hi = get_uint8_from_pc();
+
+	increment_pc();
+	uint8_t pc_hi = registers.PC >> 8;
+	uint8_t pc_lo = (uint8_t)registers.PC;
 
 	increment_clock_one_tick();
 	decrement_sp();
@@ -217,7 +222,7 @@ void call_function_nn() {
 	address_bus_write(registers.SP, pc_lo);
 
 	increment_clock_one_tick();
-	uint16_t new_address = ((uint16_t)pc_hi << 8) | pc_lo;
+	uint16_t new_address = ((uint16_t)pc_value_hi << 8) | pc_value_lo;
 	registers.PC = new_address;
 }
 
@@ -226,7 +231,9 @@ void c_call_function_nn(bool condition) {
 		call_function_nn();
 	} else {
 		increment_clock_one_tick();
+		increment_pc();
 		increment_clock_one_tick();
+		increment_pc();
 		increment_clock_one_tick();
 		increment_pc();
 	}
@@ -250,9 +257,12 @@ void C_call_function_nn() {
 
 void restart_from_n(uint8_t n) {
 	increment_clock_one_tick();
+	increment_pc();
+
+	uint16_t zero_prefix = 0x0000;
 
 	increment_clock_one_tick();
-	uint8_t pc_hi = (uint8_t)(registers.PC >> 8);
+	uint8_t pc_hi = registers.PC >> 8;
 	uint8_t pc_lo = (uint8_t)registers.PC;
 
 	increment_clock_one_tick();
@@ -263,7 +273,7 @@ void restart_from_n(uint8_t n) {
 	decrement_sp();
 	address_bus_write(registers.SP, pc_lo);
 
-	registers.PC = (uint16_t)n;
+	registers.PC = zero_prefix + n;
 
 }
 
@@ -310,6 +320,9 @@ void restart_from_38() {
 void pop_rr_from_stack(uint16_t* rr) {
 	increment_clock_one_tick();
 	uint8_t rr_lo = address_bus_read(registers.SP);
+	if(rr == &registers.AF) {
+		rr_lo = rr_lo & 0xF0;
+	}
 	increment_sp();
 
 	increment_clock_one_tick();
@@ -330,13 +343,13 @@ void push_rr_to_stack(uint16_t* rr) {
 	decrement_sp();
 
 	increment_clock_one_tick();
-	uint8_t r_hi = (uint8_t)*rr >> 8;
-	uint8_t r_lo = (uint8_t)*rr;
-	address_bus_write(registers.SP, r_hi);
+	uint8_t rr_hi = *rr >> 8;
+	uint8_t rr_lo = *rr;
+	address_bus_write(registers.SP, rr_hi);
 
 	increment_clock_one_tick();
 	decrement_sp();
-	address_bus_write(registers.SP, r_lo);
+	address_bus_write(registers.SP, rr_lo);
 
 	increment_pc();
 }
@@ -344,9 +357,10 @@ void push_rr_to_stack(uint16_t* rr) {
 void load_uint8_to_r(uint8_t* r) {
 	increment_clock_one_tick();
 
-	increment_clock_one_tick();
 	increment_pc();
 	uint8_t address_to_load = get_uint8_from_pc();
+
+	increment_clock_one_tick();
 	*r = address_to_load;
 
 	increment_pc();
@@ -355,8 +369,9 @@ void load_uint8_to_r(uint8_t* r) {
 void load_rr_to_r(uint8_t* r, uint16_t* rr) {
 	increment_clock_one_tick();
 
-	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
+
+	increment_clock_one_tick();
 	*r = value;
 
 	increment_pc();
@@ -364,12 +379,12 @@ void load_rr_to_r(uint8_t* r, uint16_t* rr) {
 
 void load_to_A_inc_HL() {
 	load_rr_to_r(&registers.A, &registers.HL);
-	registers.HL = registers.HL+=1;
+	registers.HL+=1;
 }
 
 void load_to_A_dec_HL() {
 	load_rr_to_r(&registers.A, &registers.HL);
-	registers.HL = registers.HL-=1;
+	registers.HL-=1;
 }
 
 void load_to_A_from_FF_C() {
@@ -396,7 +411,7 @@ void load_to_A_from_FF_n() {
 	uint8_t immediate_address = get_uint8_from_pc();
 
 	increment_clock_one_tick();
-	uint16_t full_address = FF_prefix + immediate_address;
+	uint16_t full_address = FF_prefix + (uint16_t)immediate_address;
 	uint8_t value_for_A = address_bus_read(full_address);
 	registers.A = value_for_A;
 
@@ -439,12 +454,12 @@ void load_n_to_HL() {
 
 void load_from_A_inc_HL() {
 	load_from_r_to_rr(&registers.A, &registers.HL);
-	registers.HL = registers.HL+=1;
+	registers.HL+=1;
 }
 
 void load_from_A_dec_HL() {
 	load_from_r_to_rr(&registers.A, &registers.HL);
-	registers.HL = registers.HL-=1;
+	registers.HL-=1;
 }
 
 void load_from_A_to_FF_C() {
@@ -508,9 +523,10 @@ void load_uint16_to_rr(uint16_t* rr) {
 void load_uint_16_from_SP() {
 	increment_clock_one_tick();
 
+	increment_pc();
 	uint16_t address_to_write = get_uint16_from_pc();
 
-	uint8_t sp_hi = (uint8_t)(registers.SP >> 8);
+	uint8_t sp_hi = registers.SP >> 8;
 	uint8_t sp_lo = (uint8_t)registers.SP;
 
 	increment_clock_one_tick();
@@ -557,7 +573,7 @@ void inc_uint8_from_r(uint8_t* r) {
 
 	set_sub_flag(false);
 	set_half_carry_flag((*r & 0xF) == 0xF);
-	*r = *r+=1;
+	*r+=1;
 	set_zero_flag((*r == 0));
 
 	increment_pc();
@@ -571,7 +587,7 @@ void inc_uint8_at_HL() {
 	set_half_carry_flag((value & 0xF) == 0xF);
 
 	increment_clock_one_tick();
-	uint8_t result = value+=1;
+	uint8_t result = value + 1;
 	address_bus_write(registers.HL, result);
 
 	set_sub_flag(false);
@@ -585,10 +601,10 @@ void dec_uint8_at_HL() {
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(registers.HL);
-	set_half_carry_flag(value < 0x01);
+	set_half_carry_flag((value & 0xF) == 0x0);
 
 	increment_clock_one_tick();
-	uint8_t result = value-=1;
+	uint8_t result = value - 1;
 	address_bus_write(registers.HL, result);
 
 	set_sub_flag(true);
@@ -601,9 +617,9 @@ void dec_uint8_from_r(uint8_t* r) {
 	increment_clock_one_tick();
 
 	set_sub_flag(true);
-	set_half_carry_flag(*r < 0x01);
-	*r = *r-=1;
-	set_zero_flag((*r == 0));
+	set_half_carry_flag((*r & 0xF) == 0x0);
+	*r-=1;
+	set_zero_flag(*r == 0);
 
 	increment_pc();
 }
@@ -611,7 +627,7 @@ void dec_uint8_from_r(uint8_t* r) {
 void inc_uint16_from_rr(uint16_t* rr) {
 	increment_clock_one_tick();
 
-	*rr = *rr+=1;
+	*rr+=1;
 	increment_clock_one_tick();
 
 	increment_pc();
@@ -620,7 +636,7 @@ void inc_uint16_from_rr(uint16_t* rr) {
 void dec_uint16_from_rr(uint16_t* rr) {
 	increment_clock_one_tick();
 
-	*rr = *rr-=1;
+	*rr-=1;
 	increment_clock_one_tick();
 
 	increment_pc();
@@ -630,7 +646,7 @@ void and_r_with_A(uint8_t* r) {
 	increment_clock_one_tick();
 
 	uint8_t result = registers.A & *r;
-	set_zero_flag((result == 0));
+	set_zero_flag(result == 0);
 	set_sub_flag(false);
 	set_half_carry_flag(true);
 	set_carry_flag(false);
@@ -646,7 +662,7 @@ void and_n_with_A() {
 	increment_pc();
 	uint8_t n = address_bus_read(registers.PC);
 	uint8_t result = registers.A & n;
-	set_zero_flag((result == 0));
+	set_zero_flag(result == 0);
 	set_sub_flag(false);
 	set_half_carry_flag(true);
 	set_carry_flag(false);
@@ -661,7 +677,7 @@ void and_HL_with_A() {
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(registers.HL);
 	uint8_t result = registers.A & value;
-	set_zero_flag((result == 0));
+	set_zero_flag(result == 0);
 	set_sub_flag(false);
 	set_half_carry_flag(true);
 	set_carry_flag(false);
@@ -674,7 +690,7 @@ void or_r_with_A(uint8_t* r) {
 	increment_clock_one_tick();
 
 	uint8_t result = registers.A | *r;
-	set_zero_flag((result == 0));
+	set_zero_flag(result == 0);
 	set_sub_flag(false);
 	set_half_carry_flag(false);
 	set_carry_flag(false);
@@ -690,7 +706,7 @@ void or_n_with_A() {
 
 	increment_clock_one_tick();
 	uint8_t result = registers.A | n;
-	set_zero_flag((result == 0));
+	set_zero_flag(result == 0);
 	set_sub_flag(false);
 	set_half_carry_flag(false);
 	set_carry_flag(false);
@@ -705,7 +721,7 @@ void or_HL_with_A() {
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(registers.HL);
 	uint8_t result = registers.A | value;
-	set_zero_flag((result == 0));
+	set_zero_flag(result == 0);
 	set_sub_flag(false);
 	set_half_carry_flag(false);
 	set_carry_flag(false);
@@ -719,7 +735,7 @@ void exclusive_or_A_to_r(uint8_t* r) {
 
 	uint8_t result = registers.A ^ *r;
 	registers.A = result;
-	set_zero_flag((result == 0));
+	set_zero_flag(result == 0);
 	set_sub_flag(false);
 	set_half_carry_flag(false);
 	set_carry_flag(false);
@@ -762,10 +778,10 @@ void add_r_to_A(uint8_t* r) {
 	increment_clock_one_tick();
 
 	uint16_t result = registers.A + *r;
-	registers.A = result;
 	set_half_carry_flag(((registers.A & 0xF) + ((uint16_t)*r & 0xF)) > 0xF);
 	set_carry_flag(result > registers.A);
-	set_zero_flag((result == 0));
+	registers.A = result;
+	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
 	increment_pc();
@@ -779,7 +795,8 @@ void add_HL_to_A() {
 	uint16_t result = registers.A + value;
 	set_half_carry_flag(((registers.A & 0xF) + ((uint16_t)value & 0xF)) > 0xF);
 	set_carry_flag(result > registers.A);
-	set_zero_flag((result == 0));
+	registers.A = result;
+	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
 	increment_pc();
@@ -789,10 +806,10 @@ void add_r_to_A_with_carry(uint8_t* r) {
 	increment_clock_one_tick();
 
 	uint16_t result = registers.A + *r + get_carry_flag();
-	registers.A = result;
 	set_half_carry_flag((((registers.A & 0xF) + ((uint16_t)*r & 0xF)) + get_carry_flag()) > 0xF);
 	set_carry_flag(result > registers.A);
-	set_zero_flag((result == 0));
+	registers.A = result;
+	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
 	increment_pc();
@@ -804,10 +821,10 @@ void add_HL_to_A_with_carry() {
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(registers.HL);
 	uint16_t result = registers.A + value + get_carry_flag();
-	registers.A = result;
 	set_half_carry_flag((((registers.A & 0xF) + ((uint16_t)value & 0xF)) + get_carry_flag()) > 0xF);
 	set_carry_flag(result > registers.A);
-	set_zero_flag((result == 0));
+	registers.A = result;
+	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
 	increment_pc();
@@ -820,10 +837,10 @@ void add_n_to_A() {
 
 	increment_clock_one_tick();
 	uint16_t result = registers.A + n;
-	registers.A = result;
 	set_half_carry_flag(((registers.A & 0xF) + ((uint16_t)n & 0xF)) > 0xF);
 	set_carry_flag(result > registers.A);
-	set_zero_flag((result == 0));
+	registers.A = result;
+	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
 	increment_pc();
@@ -836,10 +853,10 @@ void add_n_to_A_with_carry() {
 
 	increment_clock_one_tick();
 	uint16_t result = registers.A + n + get_carry_flag();
-	registers.A = result;
 	set_half_carry_flag((((registers.A & 0xF) + ((uint16_t)n & 0xF)) + get_carry_flag()) > 0xF);
 	set_carry_flag(result > registers.A);
-	set_zero_flag((result == 0));
+	registers.A = result;
+	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
 	increment_pc();
@@ -994,7 +1011,7 @@ void compare_r_with_A(uint8_t* r) {
 void compare_n_with_A(uint8_t* r) {
 	increment_clock_one_tick();
 	increment_pc();
-	uint8_t n = address_bus_read(registers.PC);
+	uint8_t n = get_uint8_from_pc();
 
 	increment_clock_one_tick();
 	uint8_t result = registers.A - n;
@@ -1117,7 +1134,11 @@ void rotate_A_left() {
 
 	uint8_t old_value = registers.A;
 	registers.A = (registers.A << 1);
-	SET_BIT(registers.A, (get_carry_flag() << 0));
+	if(get_carry_flag()){
+		registers.A = SET_BIT(registers.A, (1 << 0));
+	} else {
+		registers.A = UNSET_BIT(registers.A, ~(1 << 0));
+	}
 
 	set_half_carry_flag(false);
 	set_carry_flag(IS_BIT_SET(old_value, 7));
@@ -1132,7 +1153,11 @@ void rotate_A_right() {
 
 	uint8_t old_value = registers.A;
 	registers.A = (registers.A >> 1);
-	SET_BIT(registers.A, (get_carry_flag() << 7));
+	if(get_carry_flag()){
+		registers.A = SET_BIT(registers.A, (1 << 7));
+	} else {
+		registers.A = UNSET_BIT(registers.A, ~(1 << 7));
+	}
 
 	set_half_carry_flag(false);
 	set_carry_flag(IS_BIT_SET(old_value, 0));

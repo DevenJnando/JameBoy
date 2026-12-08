@@ -1,14 +1,115 @@
+#include <stdio.h>
 #include "address_bus.h"
+#include "mbc.h"
+#include "timer.h"
+#include "interrupts.h"
 #include "../cartridge/cartridge.h"
+#include "../logger/logger.h"
 
+const int OAM_MACHINE_CYCLES = 160;
 uint8_t memory_map[MEMORY_SIZE];
+uint8_t external_ram[EXTERNAL_RAM_SIZE];
 
 uint8_t address_bus_read(uint16_t address) {
 	// TODO: Need to incorporate bank switching/loading from rom to address bus. 
 	// Don't want to keep reading directly from the ROM - clunky, inelegant.
-	return cartridge_rom_data[address];
+	// Actually, the gameboy address bus DOES read directly from the cartridge, never mind, I'm eating my words...
+	if(address >= 0x0000 && address <= 0x3FFF) {
+		return cartridge_rom_data[address]; // Fixed cartridge ROM bank
+	}
+	if(address >= 0x4000 && address <= 0x7FFF) {
+		return memory_bank_read_behaviour(&cartridge_rom_data, address); // Switchable cartridge ROM bank
+	}
+	if(address >= 0x8000 && address <= 0x9FFF) {
+		return memory_map[address]; // VRAM (in CGB mode, this is switchable)
+	}
+	if(address >= 0xA000 && address <= 0xBFFF) {
+		return memory_bank_read_behaviour(&external_ram, address); // Cartridge RAM
+	}
+	if(address >= 0xC000 && address <= 0xCFFF) {
+		return memory_map[address]; // Work RAM
+	}
+	if(address >= 0xD000 && address <= 0xDFFF) {
+		return memory_map[address]; // More work RAM (in CGB mode, this is also switchable)
+	}
+	if(address >= 0xE000 && address <= 0xFDFF) {
+		return memory_map[address]; // Echo RAM (shouldn't really be accessible, points to 0xC000 - 0xDDFF)
+	}
+	if(address >= 0xFE00 && address <= 0xFE9F) {
+		return memory_map[address]; // Object Attribute Memory (OAM)
+	}
+	if(address >= 0xFEA0 && address <= 0xFEFF) {
+		write_to_logger("Attempted to read from prohibited address: %.4X \n", 1, address);
+	}
+	if(address >= 0xFF00 && address <= 0xFF7F) {
+		return memory_map[address]; // I/O registers
+	}
+	if(address >= 0xFF80 && address <= 0xFFFE) {
+		return memory_map[address]; // High RAM (HRAM)
+	}
+	if(address == 0xFFFF) {
+		return memory_map[address]; // Interrupt enable register (IE)
+	}
 }
 
 void address_bus_write(uint16_t address, uint8_t value) {
-	memory_map[address] = value;
+	if(address >= 0x0000 && address <= 0x7FFF) {
+		memory_bank_write_behaviour(&memory_map, address, value); // All Cartridge ROM bank ranges
+	}
+	if(address >= 0x8000 && address <= 0x9FFF) {
+		memory_map[address] = value; // VRAM
+	}
+	if(address >= 0xA000 && address <= 0xBFFF) {
+		memory_bank_write_behaviour(&external_ram, address, value); // Cartridge RAM
+	}
+	if(address >= 0xC000 && address <= 0xCFFF) {
+		memory_map[address] = value; // Work RAM
+	}
+	if(address >= 0xD000 && address <= 0xDFFF) {
+		memory_map[address] = value; // More work RAM (in CGB mode, this is also switchable)
+	}
+	if(address >= 0xE000 && address <= 0xFDFF) {
+		memory_map[address] = value;
+		memory_map[address - 0x2000] = value; // Mirrors write to work RAM
+	}
+	if(address >= 0xFEA0 && address <= 0xFEFF) {
+		write_to_logger("Attempted to write to prohibited address: %.4X \n", 1, address);
+	}
+	if(address >= 0xFF00 && address <= 0xFF7F) {
+		// TODO: Loads of I/O stuff to implement here -  since no graphics, sound or
+		// controls are emulated yet, it makes little sense to bother with this until
+		// they're in a more concrete state.
+		if(address == 0xFF04) {
+			memory_map[address] = value;
+			reset_timer();
+		}
+		if(address == 0xFF07) {
+			memory_map[address] = value & 0b00000111;
+		}
+		if(address == 0xFF46) {
+			uint16_t true_source = value << 8;
+			const uint16_t destination = 0xFE00;
+			for(int i=0; i < OAM_MACHINE_CYCLES; i++) {
+				increment_clock_one_tick();
+				memory_map[destination + i] = address_bus_read(true_source + i);
+			}
+		}
+		if(address == 0xFF0F) {
+			set_interrupt_flag(value); // Direct call to interrupt flag - cleaner
+		}
+		if(address == 0xFF02 && value == 0x81) { // Temporary means of getting output from test ROMs
+			char c = memory_map[0xFF01];
+			printf("%c", c);
+			memory_map[0xFF02] = 0x0;
+		}
+		else{
+			memory_map[address] = value;
+		}
+	}
+	if(address >= 0xFF80 && address <= 0xFFFE) {
+		memory_map[address] = value; // High RAM (HRAM)
+	}
+	if(address == 0xFFFF) {
+		set_interrupt_enable(value); // Direct call to interrupt enable - cleaner
+	}
 }

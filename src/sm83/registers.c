@@ -27,9 +27,9 @@ bool get_zero_flag() {
 
 void set_zero_flag(bool value) {
 	if(value) {
-		SET_BIT(registers.F, SET_ZERO_FLAG_MASK); // sets zero flag to true
+		registers.F = SET_BIT(registers.F, SET_ZERO_FLAG_MASK); // sets zero flag to true
 	} else {
-		SET_BIT(registers.F, UNSET_ZERO_FLAG_MASK); // sets zero flag to false
+		registers.F = UNSET_BIT(registers.F, UNSET_ZERO_FLAG_MASK); // sets zero flag to false
 	}
 }
 
@@ -43,9 +43,9 @@ bool get_sub_flag() {
 
 void set_sub_flag(bool value) {
 	if(value) {
-		SET_BIT(registers.F, SET_SUB_FLAG_MASK); // sets zero flag to true
+		registers.F = SET_BIT(registers.F, SET_SUB_FLAG_MASK); // sets zero flag to true
 	} else {
-		SET_BIT(registers.F, UNSET_SUB_FLAG_MASK); // sets zero flag to false
+		registers.F = UNSET_BIT(registers.F, UNSET_SUB_FLAG_MASK); // sets zero flag to false
 	}
 }
 
@@ -59,9 +59,9 @@ bool get_half_carry_flag() {
 
 void set_half_carry_flag(bool value) {
 	if(value) {
-		SET_BIT(registers.F, SET_HALF_CARRY_FLAG_MASK); // sets zero flag to true
+		registers.F = SET_BIT(registers.F, SET_HALF_CARRY_FLAG_MASK); // sets zero flag to true
 	} else {
-		SET_BIT(registers.F, UNSET_HALF_CARRY_FLAG_MASK); // sets zero flag to false
+		registers.F = UNSET_BIT(registers.F, UNSET_HALF_CARRY_FLAG_MASK); // sets zero flag to false
 	}
 }
 
@@ -75,8 +75,8 @@ bool get_carry_flag() {
 
 void set_carry_flag(bool value) {
 	if(value) {
-		SET_BIT(registers.F, SET_CARRY_FLAG_MASK); // sets zero flag to true
+		registers.F = SET_BIT(registers.F, SET_CARRY_FLAG_MASK); // sets zero flag to true
 	} else {
-		SET_BIT(registers.F, UNSET_CARRY_FLAG_MASK); // sets zero flag to false
+		registers.F = UNSET_BIT(registers.F, UNSET_CARRY_FLAG_MASK); // sets zero flag to false
 	}
 }

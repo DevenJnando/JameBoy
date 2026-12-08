@@ -18,25 +18,25 @@
 #define SET_ZERO_FLAG_MASK (1 << ZERO_FLAG)
 #endif
 #ifndef UNSET_ZERO_FLAG_MASK
-#define UNSET_ZERO_FLAG_MASK (0 << ZERO_FLAG)
+#define UNSET_ZERO_FLAG_MASK ~(1 << ZERO_FLAG)
 #endif
 #ifndef SET_SUB_FLAG_MASK
 #define SET_SUB_FLAG_MASK (1 << SUB_FLAG)
 #endif
 #ifndef UNSET_SUB_FLAG_MASK
-#define UNSET_SUB_FLAG_MASK (0 << SUB_FLAG)
+#define UNSET_SUB_FLAG_MASK ~(1 << SUB_FLAG)
 #endif
 #ifndef SET_HALF_CARRY_FLAG_MASK
 #define SET_HALF_CARRY_FLAG_MASK (1 << HALF_CARRY_FLAG)
 #endif
 #ifndef UNSET_HALF_CARRY_FLAG_MASK
-#define UNSET_HALF_CARRY_FLAG_MASK (0 << HALF_CARRY_FLAG)
+#define UNSET_HALF_CARRY_FLAG_MASK ~(1 << HALF_CARRY_FLAG)
 #endif
 #ifndef SET_CARRY_FLAG_MASK
 #define SET_CARRY_FLAG_MASK (1 << CARRY_FLAG)
 #endif
 #ifndef UNSET_CARRY_FLAG_MASK
-#define UNSET_CARRY_FLAG_MASK (0 << CARRY_FLAG)
+#define UNSET_CARRY_FLAG_MASK ~(1 << CARRY_FLAG)
 #endif
 
 typedef struct {
@@ -44,35 +44,33 @@ typedef struct {
 	uint16_t SP; // stack pointer
 	union {
 		struct {
-			uint8_t A; // accumulator
 			uint8_t F; // flags
-			uint16_t AF;
+			uint8_t A; // accumulator
 		};
+		uint16_t AF;
 	};
 	// special purpose 8-bit registers
 	union {
 		struct {
-			uint8_t B;
 			uint8_t C;
-			uint16_t BC;
+			uint8_t B;
 		};
+		uint16_t BC;
 	};
 	union {
 		struct {
-			uint8_t D;
 			uint8_t E;
-			uint16_t DE;
+			uint8_t D;
 		};
+		uint16_t DE;
 	};
 	union {
 		struct {
-			uint8_t H;
 			uint8_t L;
-			uint16_t HL;
+			uint8_t H;
 		};
+		uint16_t HL;
 	};
-	uint8_t IR; // interrupt register
-	bool IME; // interrupt enable
 } registers_struct;
 
 extern registers_struct registers;

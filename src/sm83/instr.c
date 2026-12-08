@@ -34,7 +34,7 @@ const sm83_instruction instruction_set[256] = {
 	{0x0E, "LD C,n", 2, load_uint8_to_r, 1, 0, {&registers.C}, {NULL}}, //0x0E
 	{0x0F, "RRCA", 1, right_A_circular_bitshift, 0, 0, {NULL}, {NULL}}, //0x0F
 	{0x10, "STOP", 1, stop, 0, 0, {NULL}, {NULL}}, //0x10
-	{0x11, "LD DE,nn", 2, load_uint16_to_rr, 0, 1, {NULL}, {&registers.DE}}, //0x11
+	{0x11, "LD DE,nn", 3, load_uint16_to_rr, 0, 1, {NULL}, {&registers.DE}}, //0x11
 	{0x12, "LD (DE),A", 1, load_from_r_to_rr, 1, 1, {&registers.A}, {&registers.DE}}, //0x12
 	{0x13, "INC DE", 1, inc_uint16_from_rr, 0, 1, {NULL}, {&registers.DE}}, //0x13
 	{0x14, "INC D", 1, inc_uint8_from_r, 1, 0, {&registers.D}, {NULL}}, //0x14
