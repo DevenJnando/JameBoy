@@ -24,6 +24,7 @@ int SDLCALL jameboy_run(int argc, char** argv) {
 	}
 
 	core_loop();
+	shutdown_core();
 	
 	SDL_Quit();
 

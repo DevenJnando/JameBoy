@@ -190,8 +190,8 @@ void shift_right_arithmetic_r(uint8_t* r) {
 	increment_clock_one_tick();
 
 	set_carry_flag(IS_BIT_SET(*r, 0));
-	*r = (*r >> 1);
 	bool bit_7_state = IS_BIT_SET(*r, 7);
+	*r = (*r >> 1);
 	if(bit_7_state) {
 		*r = SET_BIT(*r, SET_BIT_7);
 	} else {
@@ -213,8 +213,8 @@ void shift_right_arithmetic_rr(uint16_t* rr) {
 
 	increment_clock_one_tick();
 	set_carry_flag(IS_BIT_SET(value, 0));
-	value = (value >> 1);
 	bool bit_7_state = IS_BIT_SET(value, 7);
+	value = (value >> 1);
 	if(bit_7_state) {
 		value = SET_BIT(value, SET_BIT_7);
 	} else {

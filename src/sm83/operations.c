@@ -779,8 +779,8 @@ void add_r_to_A(uint8_t* r) {
 
 	uint16_t result = registers.A + *r;
 	set_half_carry_flag(((registers.A & 0xF) + ((uint16_t)*r & 0xF)) > 0xF);
-	set_carry_flag(result > registers.A);
 	registers.A = result;
+	set_carry_flag(result > registers.A);
 	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
@@ -794,8 +794,8 @@ void add_HL_to_A() {
 	uint8_t value = address_bus_read(registers.HL);
 	uint16_t result = registers.A + value;
 	set_half_carry_flag(((registers.A & 0xF) + ((uint16_t)value & 0xF)) > 0xF);
-	set_carry_flag(result > registers.A);
 	registers.A = result;
+	set_carry_flag(result > registers.A);
 	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
@@ -807,8 +807,8 @@ void add_r_to_A_with_carry(uint8_t* r) {
 
 	uint16_t result = registers.A + *r + get_carry_flag();
 	set_half_carry_flag((((registers.A & 0xF) + ((uint16_t)*r & 0xF)) + get_carry_flag()) > 0xF);
-	set_carry_flag(result > registers.A);
 	registers.A = result;
+	set_carry_flag(result > registers.A);
 	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
@@ -822,8 +822,8 @@ void add_HL_to_A_with_carry() {
 	uint8_t value = address_bus_read(registers.HL);
 	uint16_t result = registers.A + value + get_carry_flag();
 	set_half_carry_flag((((registers.A & 0xF) + ((uint16_t)value & 0xF)) + get_carry_flag()) > 0xF);
-	set_carry_flag(result > registers.A);
 	registers.A = result;
+	set_carry_flag(result > registers.A);
 	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
@@ -838,8 +838,8 @@ void add_n_to_A() {
 	increment_clock_one_tick();
 	uint16_t result = registers.A + n;
 	set_half_carry_flag(((registers.A & 0xF) + ((uint16_t)n & 0xF)) > 0xF);
-	set_carry_flag(result > registers.A);
 	registers.A = result;
+	set_carry_flag(result > registers.A);
 	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
@@ -854,8 +854,8 @@ void add_n_to_A_with_carry() {
 	increment_clock_one_tick();
 	uint16_t result = registers.A + n + get_carry_flag();
 	set_half_carry_flag((((registers.A & 0xF) + ((uint16_t)n & 0xF)) + get_carry_flag()) > 0xF);
-	set_carry_flag(result > registers.A);
 	registers.A = result;
+	set_carry_flag(result > registers.A);
 	set_zero_flag((registers.A == 0));
 	set_sub_flag(false);
 
@@ -1071,6 +1071,8 @@ void complement_carry_flag() {
 	} else {
 		set_carry_flag(true);
 	}
+	set_sub_flag(false);
+	set_half_carry_flag(false);
 
 	increment_pc();
 }
