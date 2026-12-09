@@ -42,9 +42,9 @@ void swap_bits_rr(uint16_t* rr); // Swaps the higher and lower nibbles of the va
 /*
 	Individual bit instructions
 */
-void test_bit_n_r(uint8_t* r, uint8_t n); // Checks whether a bit is set at the nth position at register r and sets the zero flag if it is not. The half carry flag is always set here
-void test_bit_n_rr(uint16_t* rr, uint8_t n); // Checks whether a bit is set at the nth position at the value register rr points to and sets the zero flag if it is not. The half carry flag is always set here
-void reset_bit_n_r(uint8_t* r, uint8_t n); // Sets the bit at the nth position at register r to 0
-void reset_bit_n_rr(uint16_t* rr, uint8_t n); // Sets the bit at the nth position at the value register rr points to to 0
-void set_bit_n_r(uint8_t* r, uint8_t n); // Sets the bit at the nth position at register r to 1
-void set_bit_n_rr(uint16_t* rr, uint8_t n); // Sets the bit at the nth position at the value register rr points to to 1
+void test_bit_n_r(uint8_t* r, uint8_t* n); // Checks whether a bit is set at the nth position at register r and sets the zero flag if it is not. The half carry flag is always set here
+void test_bit_n_rr(uint8_t* n, uint16_t* rr); // Checks whether a bit is set at the nth position at the value register rr points to and sets the zero flag if it is not. The half carry flag is always set here
+void reset_bit_n_r(uint8_t* r, uint8_t* n); // Sets the bit at the nth position at register r to 0
+void reset_bit_n_rr(uint8_t* n, uint16_t* rr); // Sets the bit at the nth position at the value register rr points to to 0
+void set_bit_n_r(uint8_t* r, uint8_t* n); // Sets the bit at the nth position at register r to 1
+void set_bit_n_rr(uint8_t* n, uint16_t* rr); // Sets the bit at the nth position at the value register rr points to to 1

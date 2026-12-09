@@ -7,6 +7,7 @@
 
 uint16_t sm83_system_clock = 0x0000;
 bool tima_overflow = false;
+bool ime_request = false;
 
 uint8_t* timer_div = &memory_map[DIV_ADDRESS];
 uint8_t* timer_tima = &memory_map[TIMA_ADDRESS];
@@ -128,4 +129,12 @@ void increment_clock_one_tick() {
 	// A functional CPU cycle is 1MHz whereas the operating frequency is 4MHz, therefore one tick is 4 clock cycles.
 	//sm83_clock_counter += 4;
 	advance_clock_timer(4);
+	if(ime_request) {
+		toggle_master_interrupt(true);
+		ime_request = false;
+	}
+}
+
+void request_ime() {
+	ime_request = true;
 }

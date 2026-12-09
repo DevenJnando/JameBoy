@@ -39,7 +39,7 @@ void set_vblank_enable() {
 }
 
 void unset_vblank_enable() {
-	*interrupt_enable_register = SET_BIT(*interrupt_enable_register, UNSET_VBLANK_FLAG_MASK);
+	*interrupt_enable_register = UNSET_BIT(*interrupt_enable_register, UNSET_VBLANK_FLAG_MASK);
 }
 
 void set_vblank_flag() {
@@ -47,7 +47,7 @@ void set_vblank_flag() {
 }
 
 void unset_vblank_flag() {
-	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, UNSET_VBLANK_FLAG_MASK);
+	*interrupt_flag_register = UNSET_BIT(*interrupt_flag_register, UNSET_VBLANK_FLAG_MASK);
 }
 
 /*
@@ -59,7 +59,7 @@ void set_stat_enable() {
 }
 
 void unset_stat_enable() {
-	*interrupt_enable_register = SET_BIT(*interrupt_enable_register, UNSET_STAT_FLAG_MASK);
+	*interrupt_enable_register = UNSET_BIT(*interrupt_enable_register, UNSET_STAT_FLAG_MASK);
 }
 
 void set_stat_flag() {
@@ -67,7 +67,7 @@ void set_stat_flag() {
 }
 
 void unset_stat_flag() {
-	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, UNSET_STAT_FLAG_MASK);
+	*interrupt_flag_register = UNSET_BIT(*interrupt_flag_register, UNSET_STAT_FLAG_MASK);
 }
 
 /*
@@ -79,7 +79,7 @@ void set_timer_enable() {
 }
 
 void unset_timer_enable() {
-	*interrupt_enable_register = SET_BIT(*interrupt_enable_register, UNSET_TIMER_FLAG_MASK);
+	*interrupt_enable_register = UNSET_BIT(*interrupt_enable_register, UNSET_TIMER_FLAG_MASK);
 }
 
 void set_timer_flag() {
@@ -87,7 +87,7 @@ void set_timer_flag() {
 }
 
 void unset_timer_flag() {
-	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, UNSET_TIMER_FLAG_MASK);
+	*interrupt_flag_register = UNSET_BIT(*interrupt_flag_register, UNSET_TIMER_FLAG_MASK);
 }
 
 /*
@@ -99,7 +99,7 @@ void set_serial_enable() {
 }
 
 void unset_serial_enable() {
-	*interrupt_enable_register = SET_BIT(*interrupt_enable_register, UNSET_SERIAL_FLAG_MASK);
+	*interrupt_enable_register = UNSET_BIT(*interrupt_enable_register, UNSET_SERIAL_FLAG_MASK);
 }
 
 void set_serial_flag() {
@@ -107,7 +107,7 @@ void set_serial_flag() {
 }
 
 void unset_serial_flag() {
-	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, UNSET_SERIAL_FLAG_MASK);
+	*interrupt_flag_register = UNSET_BIT(*interrupt_flag_register, UNSET_SERIAL_FLAG_MASK);
 }
 
 /*
@@ -119,7 +119,7 @@ void set_joypad_enable() {
 }
 
 void unset_joypad_enable() {
-	*interrupt_enable_register = SET_BIT(*interrupt_enable_register, UNSET_JOYPAD_FLAG_MASK);
+	*interrupt_enable_register = UNSET_BIT(*interrupt_enable_register, UNSET_JOYPAD_FLAG_MASK);
 }
 
 void set_joypad_flag() {
@@ -127,19 +127,19 @@ void set_joypad_flag() {
 }
 
 void unset_joypad_flag() {
-	*interrupt_flag_register = SET_BIT(*interrupt_enable_register, UNSET_JOYPAD_FLAG_MASK);
+	*interrupt_flag_register = UNSET_BIT(*interrupt_enable_register, UNSET_JOYPAD_FLAG_MASK);
 }
 
 /*
 	Interrupt handlers + executive functions
 */
 
-void handle_interrupts() {
-	//TODO: Implement halt behaviour
+bool handle_interrupts() {
 	if(((*interrupt_enable_register & *interrupt_flag_register) & 0x1F)!= 0) {
 		if(is_cpu_halted()) {
 			increment_clock_one_tick();
 			set_cpu_halt_flag(false);
+			return false;
 		}
 		if(master_interrupt) {
 			bool vblank_enabled = IS_BIT_SET(*interrupt_enable_register, VBLANK_POSITION);
@@ -161,30 +161,39 @@ void handle_interrupts() {
 				unset_vblank_flag();
 				master_interrupt = false;
 				execute_interrupt_jump(VBLANK_INTERRUPT_ADDRESS);
+				return true;
 			} else if(stat_enabled && stat_flagged) {
 				unset_stat_flag();
 				master_interrupt = false;
 				execute_interrupt_jump(STAT_INTERRUPT_ADDRESS);
+				return true;
 			} else if(timer_enabled && timer_flagged) {
 				unset_timer_flag();
 				master_interrupt = false;
 				execute_interrupt_jump(TIMER_INTERRUPT_ADDRESS);
+				return true;
 			} else if(serial_enabled && serial_flagged) {
 				unset_serial_flag();
 				master_interrupt = false;
 				execute_interrupt_jump(SERIAL_INTERRUPT_ADDRESS);
+				return true;
 			} else if(joypad_enabled && joypad_flagged) {
 				unset_joypad_flag();
 				master_interrupt = false;
 				execute_interrupt_jump(JOYPAD_INTERRUPT_ADDRESS);
+				return true;
+			} else {
+				return false;
 			}
 		}
+		return false;
 	}
+	return false;
 }
 
 void execute_interrupt_jump(uint16_t address) {
-	no_operation();
-	no_operation();
+	increment_clock_one_tick();
+	increment_clock_one_tick();
 
 	uint8_t pc_hi = registers.PC >> 8;
 	uint8_t pc_lo = registers.PC;

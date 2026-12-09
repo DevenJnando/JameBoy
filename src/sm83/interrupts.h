@@ -120,5 +120,5 @@ void unset_joypad_enable();
 void set_joypad_flag();
 void unset_joypad_flag();
 
-void handle_interrupts();
+bool handle_interrupts();
 void execute_interrupt_jump(uint16_t address);

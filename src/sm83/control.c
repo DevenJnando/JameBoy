@@ -25,7 +25,7 @@ void set_shutdown_signal(bool shutdown) {
 }
 
 bool init_core() {
-	const char* default_rom_path = "../roms/test_roms/cpu_instrs/individual/09-op r,r.gb";
+	const char* default_rom_path = "../roms/test_roms/cpu_instrs/individual/11-op a,(hl).gb";
 	cartridge_loaded = load_cartridge_data(default_rom_path);
 
 	if(!cartridge_loaded) {
@@ -54,6 +54,9 @@ void core_loop() {
 	int instruction_counter = 0;
 	const sm83_instruction* instruction_ptr = sm83_fetch_cycle();
 	while(!shutdown_signal_received() && running) {
+		if(handle_interrupts()) {
+			instruction_ptr = sm83_fetch_cycle();
+		}
 		if(enable_logging) {
 			dump_register_values(instruction_ptr);
 		}
@@ -62,12 +65,10 @@ void core_loop() {
 				set_shutdown_signal(true);
 			}
 			instruction_counter+=1;
-			instruction_ptr = sm83_fetch_cycle();
-			// fetch comes after execute to emulate the fetch/execute overlap of the sm83 chip
+			instruction_ptr = sm83_fetch_cycle(); // fetch comes after execute to emulate the fetch/execute overlap of the sm83 chip
 		} else {
 			increment_clock_one_tick();
 		}
-		handle_interrupts();
 	}
 	if(!running) {
 		printf("Intercepted SIGINT. Exiting...\n");

@@ -556,13 +556,14 @@ void load_SP_plus_e_to_HL() {
 	int8_t signed_value = get_int8_from_pc();
 
 	increment_clock_one_tick();
-	int32_t result = (int32_t)registers.SP + signed_value;
-	registers.HL = result;
+	uint16_t result = registers.SP + signed_value; // Documentation states the result is saved to HL as an unsigned integer
 
 	set_sub_flag(false);
-	set_half_carry_flag(((registers.SP & 0x0FFF) + (signed_value & 0x0FFF)) > 0x0FFF);
-	set_carry_flag(result > 0xFFFF);
+	set_half_carry_flag(((registers.SP & 0x000F) + (signed_value & 0x000F)) > 0x000F);
+	set_carry_flag(((registers.SP & 0x00FF) + (signed_value & 0x00FF)) > 0x00FF);
 	set_zero_flag(false);
+
+	registers.HL = result;
 
 	increment_pc();
 
@@ -884,11 +885,11 @@ void add_e_to_SP() {
 	int8_t signed_value = get_int8_from_pc();
 
 	increment_clock_one_tick();
-	uint32_t result = registers.SP + signed_value;
+	uint16_t result = registers.SP + signed_value; // Documentation states that the result is saved back to SP as an unsigned integer
 
 	increment_clock_one_tick();
-	set_half_carry_flag((((uint32_t)registers.SP & 0x0FFF) + (signed_value & 0x0FFF)) > 0x0FFF);
-	set_carry_flag(result > 0xFFFF);
+	set_half_carry_flag(((registers.SP & 0x000F) + (signed_value & 0x000F)) > 0x000F);
+	set_carry_flag(((registers.SP & 0x00FF) + (signed_value & 0x00FF)) > 0x00FF);
 	set_zero_flag(false);
 	set_sub_flag(false);
 
@@ -931,9 +932,9 @@ void sub_r_from_A_with_carry(uint8_t* r) {
 
 	uint16_t result = registers.A - (*r + get_carry_flag());
 	set_half_carry_flag(((registers.A ^ *r ^ result) & 0x10) != 0);
-	set_carry_flag((result & ~0xFF) ? true : false);
+	set_carry_flag((result & ~0xFF) != 0);
 	registers.A = result;
-	set_zero_flag((result & 0xFF) ? false : true);
+	set_zero_flag((result & 0xFF) == 0);
 	set_sub_flag(true);
 
 	increment_pc();
@@ -946,9 +947,9 @@ void sub_HL_from_A_with_carry() {
 	uint8_t value = address_bus_read(registers.HL);
 	uint16_t result = registers.A - (value + get_carry_flag());
 	set_half_carry_flag(((registers.A ^ value ^ result) & 0x10) != 0);
-	set_carry_flag((result & ~0xFF) ? true : false);
+	set_carry_flag((result & ~0xFF) != 0);
 	registers.A = result;
-	set_zero_flag((result & 0xFF) ? false : true);
+	set_zero_flag((result & 0xFF) == 0);
 	set_sub_flag(true);
 
 	increment_pc();
@@ -973,14 +974,14 @@ void sub_n_from_A() {
 void sub_n_from_A_with_carry() {
 	increment_clock_one_tick();
 	increment_pc();
-	uint8_t n = address_bus_read(registers.PC);
+	uint16_t n = address_bus_read(registers.PC);
 
 	increment_clock_one_tick();
-	uint8_t result = registers.A - (n + get_carry_flag());
+	uint16_t result = registers.A - (n + get_carry_flag());
 	set_half_carry_flag(((registers.A ^ n ^ result) & 0x10) != 0);
-	set_carry_flag((result & ~0xFF) ? true : false);
+	set_carry_flag((result & ~0xFF) != 0);
 	registers.A = result;
-	set_zero_flag((result & 0xFF) ? false : true);
+	set_zero_flag((result & 0xFF) == 0);
 	set_sub_flag(true);
 
 	increment_pc();
@@ -1039,9 +1040,7 @@ void compare_HL_with_A() {
 
 void enable_interrupts() {
 	increment_clock_one_tick();
-
-	toggle_master_interrupt(true);
-
+	request_ime();
 	increment_pc();
 }
 

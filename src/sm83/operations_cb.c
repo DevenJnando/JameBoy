@@ -292,18 +292,18 @@ void swap_bits_rr(uint16_t* rr) {
 	set_cb_prefix(false);
 }
 
-void test_bit_n_r(uint8_t* r, uint8_t n) {
+void test_bit_n_r(uint8_t* r, uint8_t* n) {
 	increment_clock_one_tick();
 
 	set_half_carry_flag(true);
 	set_sub_flag(false);
-	set_zero_flag(IS_BIT_SET(*r, n));
+	set_zero_flag(!IS_BIT_SET(*r, *n));
 
 	increment_pc();
 	set_cb_prefix(false);
 }
 
-void test_bit_n_rr(uint16_t* rr, uint8_t n) {
+void test_bit_n_rr(uint8_t* n, uint16_t* rr) {
 	increment_clock_one_tick();
 
 	increment_clock_one_tick();
@@ -311,51 +311,50 @@ void test_bit_n_rr(uint16_t* rr, uint8_t n) {
 
 	set_half_carry_flag(true);
 	set_sub_flag(false);
-	set_zero_flag(IS_BIT_SET(value, n));
+	set_zero_flag(!IS_BIT_SET(value, *n));
+
+	increment_pc();
+	set_cb_prefix(false);
+}
+
+void reset_bit_n_r(uint8_t* r, uint8_t* n) {
+	increment_clock_one_tick();
+
+	*r = UNSET_BIT(*r, ~(1 << *n));
+
+	increment_pc();
+	set_cb_prefix(false);
+}
+
+void reset_bit_n_rr(uint8_t* n, uint16_t* rr) {
+	increment_clock_one_tick();
+
+	increment_clock_one_tick();
+	uint8_t value = address_bus_read(*rr);
+
+	value = UNSET_BIT(value, ~(1 << *n));
 	address_bus_write(*rr, value);
 
 	increment_pc();
 	set_cb_prefix(false);
 }
 
-void reset_bit_n_r(uint8_t* r, uint8_t n) {
+void set_bit_n_r(uint8_t* r, uint8_t* n) {
 	increment_clock_one_tick();
 
-	*r = UNSET_BIT(*r, ~(1 << n));
+	*r = SET_BIT(*r, (1 << *n));
 
 	increment_pc();
 	set_cb_prefix(false);
 }
 
-void reset_bit_n_rr(uint16_t* rr, uint8_t n) {
+void set_bit_n_rr(uint8_t* n, uint16_t* rr) {
 	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
 
-	value = UNSET_BIT(value, ~(1 << n));
-	address_bus_write(*rr, value);
-
-	increment_pc();
-	set_cb_prefix(false);
-}
-
-void set_bit_n_r(uint8_t* r, uint8_t n) {
-	increment_clock_one_tick();
-
-	*r = SET_BIT(*r, (1 << n));
-
-	increment_pc();
-	set_cb_prefix(false);
-}
-
-void set_bit_n_rr(uint16_t* rr, uint8_t n) {
-	increment_clock_one_tick();
-
-	increment_clock_one_tick();
-	uint8_t value = address_bus_read(*rr);
-
-	value = SET_BIT(value, (1 << n));
+	value = SET_BIT(value, (1 << *n));
 	address_bus_write(*rr, value);
 
 	increment_pc();
