@@ -286,6 +286,8 @@ void swap_bits_rr(uint16_t* rr) {
 	set_carry_flag(false);
 	set_sub_flag(false);
 	set_zero_flag(value == 0);
+
+	increment_clock_one_tick();
 	address_bus_write(*rr, value);
 
 	increment_pc();
@@ -333,6 +335,8 @@ void reset_bit_n_rr(uint8_t* n, uint16_t* rr) {
 	uint8_t value = address_bus_read(*rr);
 
 	value = UNSET_BIT(value, ~(1 << *n));
+
+	increment_clock_one_tick();
 	address_bus_write(*rr, value);
 
 	increment_pc();
@@ -355,6 +359,8 @@ void set_bit_n_rr(uint8_t* n, uint16_t* rr) {
 	uint8_t value = address_bus_read(*rr);
 
 	value = SET_BIT(value, (1 << *n));
+
+	increment_clock_one_tick();
 	address_bus_write(*rr, value);
 
 	increment_pc();

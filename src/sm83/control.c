@@ -25,7 +25,7 @@ void set_shutdown_signal(bool shutdown) {
 }
 
 bool init_core() {
-	const char* default_rom_path = "../roms/test_roms/cpu_instrs/individual/11-op a,(hl).gb";
+	const char* default_rom_path = "../roms/test_roms/instr_timing/instr_timing.gb";
 	cartridge_loaded = load_cartridge_data(default_rom_path);
 
 	if(!cartridge_loaded) {
