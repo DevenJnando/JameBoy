@@ -1,4 +1,5 @@
 #include "mbc.h"
+#include "../utils/common.h"
 #include "../cartridge/cartridge.h"
 #include "../logger/logger.h"
 
@@ -100,10 +101,9 @@ uint8_t rom_only_reads(uint8_t data_bus[], uint16_t address) {
 		return data_bus[address];
 	}
 	if(address >= 0xA000 && address <= 0xBFFF) {
-		if(ram_enabled) {
+		if(ram_enabled && hardware_details.ram) {
 			return data_bus[address];
-		}
-		else {
+		} else {
 			write_to_logger("Attempted to read from external RAM (%.4X) when RAM is disabled \n", 1, address);
 		}
 	}
@@ -111,19 +111,35 @@ uint8_t rom_only_reads(uint8_t data_bus[], uint16_t address) {
 
 uint8_t mb1_reads(uint8_t data_bus[], uint16_t address) {
 	if(address >= 0x4000 && address <= 0x7FFF) {
-		current_rom_bank_number = current_ram_bank_number > 0 ? current_ram_bank_number : 1;
+		current_rom_bank_number = current_rom_bank_number > 0 ? current_rom_bank_number : 1;
 		const uint32_t memory_offset = ROM_BANK_CAPACITY * (current_rom_bank_number - 1);
 		return data_bus[address + memory_offset];
 	}
 	if(address >= 0xA000 && address <= 0xBFFF) {
-		const uint32_t ram_bank_offset = current_ram_bank_number * RAM_BANK_CAPACITY;
-		address = (address - RAM_ADDRESS_DEFAULT_OFFSET) + ram_bank_offset;
-		return data_bus[address];
+		if(ram_enabled && hardware_details.ram) {
+			const uint32_t ram_bank_offset = current_ram_bank_number * RAM_BANK_CAPACITY;
+			address = (address - RAM_ADDRESS_DEFAULT_OFFSET) + ram_bank_offset;
+			return data_bus[address];
+		} else {
+			write_to_logger("Attempted to read from external RAM (%.4X) when RAM is disabled \n", 1, address);
+		}
 	}
 }
 
 uint8_t mb2_reads(uint8_t data_bus[], uint16_t address) {
-	// TODO
+	if(address >= 0x4000 && address <= 0x7FFF) {
+		current_rom_bank_number = current_rom_bank_number > 0 ? current_rom_bank_number : 1;
+		const uint32_t memory_offset = ROM_BANK_CAPACITY * (current_rom_bank_number - 1);
+		return data_bus[address + memory_offset];
+	}
+	if(address >= 0xA000 && address <= 0xBFFF) {
+		if(ram_enabled && hardware_details.ram) {
+			address = address - RAM_ADDRESS_DEFAULT_OFFSET;
+			return data_bus[address];
+		} else {
+			write_to_logger("Attempted to read from external RAM (%.4X) when RAM is disabled \n", 1, address);
+		}
+	}
 }
 
 uint8_t mb3_reads(uint8_t data_bus[], uint16_t address) {
@@ -171,15 +187,15 @@ void rom_only_writes(uint8_t data_bus[], uint16_t address, uint8_t value) {
 	if(address >= 0x0000 && address <= 0x7FFF) {
 		data_bus[address] = value;
 		if(address >= 0x0000 && address <= 0x1FFF) {
-			ram_enabled = ((value & 0x0F) == 0x0A);
+			ram_enabled = ((value & 0x0F) == RAM_ENABLE_VALUE);
 		}
 	}
 	if(address >= 0xA000 && address <= 0xBFFF) {
-		if(ram_enabled) {
-			address = address - RAM_ADDRESS_DEFAULT_OFFSET;
+		if(ram_enabled && hardware_details.ram) {
+			const uint32_t ram_bank_offset = current_ram_bank_number * RAM_BANK_CAPACITY;
+			address = (address - RAM_ADDRESS_DEFAULT_OFFSET) + ram_bank_offset;
 			data_bus[address] = value;
-		}
-		else {
+		} else {
 			write_to_logger("Attempted to write to external RAM address (%.4X) value %.2X when RAM is disabled \n", 2, address, value);
 		}
 	}
@@ -188,7 +204,7 @@ void rom_only_writes(uint8_t data_bus[], uint16_t address, uint8_t value) {
 
 void mb1_writes(uint8_t data_bus[], uint16_t address, uint8_t value) {
 	if(address >= 0x0000 && address <= 0x1FFF) {
-		ram_enabled = ((value & 0x0F) == 0x0A);
+		ram_enabled = ((value & 0x0F) == RAM_ENABLE_VALUE);
 	}
 	if(address >= 0x2000 && address <= 0x3FFF) {
 		uint16_t rom_bank_number = value & MBC1_ROM_BANK_RANGE;
@@ -208,15 +224,53 @@ void mb1_writes(uint8_t data_bus[], uint16_t address, uint8_t value) {
 		ram_bank_mode = value & MBC1_RAM_BANK_TOGGLE_MASK;
 	}
 	if(address >= 0xA000 && address <= 0xBFFF) {
-		const uint32_t ram_bank_offset = current_ram_bank_number * RAM_BANK_CAPACITY;
-		address = (address - RAM_ADDRESS_DEFAULT_OFFSET) + ram_bank_offset;
-		data_bus[address] = value;
+		if(ram_enabled && hardware_details.ram) {
+			const uint32_t ram_bank_offset = current_ram_bank_number * RAM_BANK_CAPACITY;
+			address = (address - RAM_ADDRESS_DEFAULT_OFFSET) + ram_bank_offset;
+			data_bus[address] = value;
+		} else {
+			write_to_logger("Attempted to write to external RAM address (%.4X) value %.2X when RAM is disabled \n", 2, address, value);
+		}
 	}
 	
 }
 
 void mb2_writes(uint8_t data_bus[], uint16_t address, uint8_t value) {
-	// TODO
+	if(address >= 0x0000 && address <= 0x3FFF) {
+		/* 
+			This address range controls both RAM enable and ROM banking in MBC2 cartridges.
+			The ram_enable_flag controls whether the specified address is modifying the state of ram_enable or 
+			which ROM bank should be read from.
+		*/
+		bool ram_enable_flag = !IS_BIT_SET(address, MBC2_RAM_ENABLE_BIT_POSITION); 
+		if(ram_enable_flag) {
+			ram_enabled = ((value & 0x0F) == RAM_ENABLE_VALUE);
+		} else {
+			uint8_t rom_bank_number = value & MBC2_ROM_BANK_RANGE;
+			uint32_t rom_size = ROM_KiB_CHUNKS * (1 << cart_header->rom_size); // Standard way of calculating ROM size as per docs
+			uint16_t no_of_banks = rom_size / ROM_BANK_KiB_CHUNKS; // memory is banked into 16KiB chunks on gameboy cartridges
+			current_rom_bank_number = rom_bank_number % no_of_banks;
+		}
+	}
+	if(address >= 0xA000 && address <= 0xBFFF) {
+		if(ram_enabled && hardware_details.ram) {
+			if(address >= 0xA000 && address <= 0xA1FF) {
+				uint16_t rel_address = address - RAM_ADDRESS_DEFAULT_OFFSET;
+				uint8_t lower_byte = (value & 0x0F);
+				data_bus[rel_address] = lower_byte;
+			}
+			if(address >= 0xA200 && address <= 0xBFFF) {
+				while(address > 0xA1FF) {
+					address-=0x0200;
+				}
+				uint16_t rel_address = address - RAM_ADDRESS_DEFAULT_OFFSET;
+				uint8_t lower_byte = (value & 0x0F);
+				data_bus[rel_address] = lower_byte;
+			}
+		} else {
+			write_to_logger("Attempted to read from external RAM (%.4X) when RAM is disabled \n", 1, address);
+		}
+	}
 }
 
 void mb3_writes(uint8_t data_bus[], uint16_t address, uint8_t value) {
