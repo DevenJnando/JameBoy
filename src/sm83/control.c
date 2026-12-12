@@ -2,10 +2,11 @@
 #include <signal.h>
 #include <unistd.h>
 #include "control.h"
+#include "cpu.h"
 #include "interrupts.h"
 #include "timer.h"
 #include "../cartridge/cartridge.h"
-#include "cpu.h"
+#include "../ppu/video_controller/viewport.h"
 #include "../logger/logger.h"
 
 volatile sig_atomic_t running = 1;
@@ -43,6 +44,9 @@ bool init_core() {
 		if(!debug_context) {
 			return false;
 		}
+	}
+	if(!init_viewport_registers()) {
+		return false;
 	}
 
 	sm83_reset();
