@@ -8,6 +8,7 @@
 
 int SDLCALL jameboy_run(int argc, char** argv);
 void parse_args(int argc, char** argv);
+graphics_context* init_core_graphics_controller(char* window_title, unsigned int width, unsigned int height);
 
 int main(int argc, char* argv[]) {
 	parse_args(argc, argv);
@@ -16,10 +17,11 @@ int main(int argc, char* argv[]) {
 
 int SDLCALL jameboy_run(int argc, char** argv) {
 	if(!SDL_Init(SDL_INIT_VIDEO)) {
+		write_to_logger("Failed to initialise SDL core video functions.", 0);
 		return -1;
 	}
-
-	if(!init_core()){
+	if(!init_core()) {
+		write_to_logger("Failed to initialise JameBoy sm83 CPU core.", 0);
 		return -1;
 	}
 

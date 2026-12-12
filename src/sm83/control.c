@@ -10,6 +10,8 @@
 
 volatile sig_atomic_t running = 1;
 bool shutdown_signal = false;
+graphics_context* context = NULL;
+graphics_context* debug_context = NULL;
 
 void sigint_handler(int sig) {
 	(void)sig;
@@ -25,18 +27,40 @@ void set_shutdown_signal(bool shutdown) {
 }
 
 bool init_core() {
-	const char* default_rom_path = "../roms/test_roms/cpu_instrs/individual/11-op a,(hl).gb";
+	const char* default_rom_path = "../roms/test_roms/cpu_instrs/individual/01-special.gb";
 	cartridge_loaded = load_cartridge_data(default_rom_path);
 
 	if(!cartridge_loaded) {
 		printf("No cartridge loaded. Cannot perform fetch cycle. \n");
 		return false;
 	}
+	context = init_core_graphics_controller("JameBoy", LCD_SCREEN_WIDTH * SCALING_FACTOR, LCD_SCREEN_HEIGHT * SCALING_FACTOR);
+	if(!context) {
+		return false;
+	}
+	if(enable_logging){
+		debug_context = init_core_graphics_controller("JameBoy Debug", LCD_SCREEN_WIDTH * SCALING_FACTOR, LCD_SCREEN_HEIGHT * SCALING_FACTOR);
+		if(!debug_context) {
+			return false;
+		}
+	}
 
 	sm83_reset();
 	init_timer();
 	print_cart_info();
 	return true;
+}
+
+graphics_context* init_core_graphics_controller(char* window_title, unsigned int width, unsigned int height) {
+	graphics_context* context = graphics_init(window_title, width, height);
+	if(!context){
+		write_to_logger("Failed to initialise SDL graphics video controller.", 0);
+		return NULL;
+	}
+	const SDL_Color BLACK_SCREEN = {0, 0, 0, 0};
+	graphics_clear(context, BLACK_SCREEN);
+	graphics_update(context);
+	return context;
 }
 
 void core_loop() {
@@ -57,6 +81,12 @@ void core_loop() {
 		if(handle_interrupts()) {
 			instruction_ptr = sm83_fetch_cycle();
 		}
+		/*
+		This is obscenely expensive...will have to see if it's feasible later, but for now commenting it out
+		while(SDL_PollEvent(&context->event)) {
+			poll_events(context);
+		}
+		*/
 		if(enable_logging) {
 			dump_register_values(instruction_ptr);
 		}
@@ -77,8 +107,10 @@ void core_loop() {
 }
 
 void shutdown_core() {
+	graphics_cleanup(context);
 	if(enable_logging) {	
 		close_log_file();
 		set_log_mode(false);
+		graphics_cleanup(debug_context);
 	}
 }

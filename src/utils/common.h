@@ -1,10 +1,3 @@
-#ifndef MAX_WIDTH
-#define MAX_WIDTH 160
-#endif
-#ifndef MAX_HEIGHT
-#define MAX_HEIGHT 144
-#endif
-
 #ifndef IS_BIT_SET
 #define IS_BIT_SET(value, position) ((value) & (1U << (position)))
 #endif
