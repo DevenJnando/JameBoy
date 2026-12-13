@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "../utils/common.h"
+#include "../ppu/ppu_core/dma_module.h"
 #include "timer.h"
 #include "interrupts.h"
 #include "address_bus.h"
@@ -129,6 +130,9 @@ void increment_clock_one_tick() {
 	// A functional CPU cycle is 1MHz whereas the operating frequency is 4MHz, therefore one tick is 4 clock cycles.
 	//sm83_clock_counter += 4;
 	advance_clock_timer(4);
+	if(dma_transfer_in_progress) {
+		single_byte_dma_copy();
+	}
 	if(ime_request) {
 		toggle_master_interrupt(true);
 		ime_request = false;

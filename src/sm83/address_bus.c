@@ -4,9 +4,10 @@
 #include "timer.h"
 #include "interrupts.h"
 #include "../cartridge/cartridge.h"
+#include "../ppu/video_controller/viewport.h"
+#include "../ppu/ppu_core/dma_module.h"
 #include "../logger/logger.h"
 
-const int OAM_MACHINE_CYCLES = 160;
 uint8_t memory_map[MEMORY_SIZE];
 uint8_t external_ram[EXTERNAL_RAM_SIZE];
 
@@ -86,13 +87,15 @@ void address_bus_write(uint16_t address, uint8_t value) {
 		if(address == 0xFF07) {
 			memory_map[address] = value & 0b00000111;
 		}
+		if(address == 0xFF40) {
+			update_lcd_control_register(value);
+		}
+		if(address == 0xFF41) {
+			update_lcd_status_register(value);
+		}
 		if(address == 0xFF46) {
-			uint16_t true_source = value << 8;
-			const uint16_t destination = 0xFE00;
-			for(int i=0; i < OAM_MACHINE_CYCLES; i++) {
-				increment_clock_one_tick();
-				memory_map[destination + i] = address_bus_read(true_source + i);
-			}
+			uint16_t source_address = value << 8;
+			start_dma_transfer(source_address);
 		}
 		if(address == 0xFF0F) {
 			set_interrupt_flag(value); // Direct call to interrupt flag - cleaner
@@ -112,4 +115,8 @@ void address_bus_write(uint16_t address, uint8_t value) {
 	if(address == 0xFFFF) {
 		set_interrupt_enable(value); // Direct call to interrupt enable - cleaner
 	}
+}
+
+void direct_copy(uint16_t old_address, uint16_t new_address) {
+	memory_map[new_address] = address_bus_read(old_address);
 }

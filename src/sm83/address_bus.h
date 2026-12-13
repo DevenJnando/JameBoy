@@ -29,3 +29,4 @@ extern uint8_t external_ram[EXTERNAL_RAM_SIZE];
 
 uint8_t address_bus_read(uint16_t address);
 void address_bus_write(uint16_t address, uint8_t value);
+void direct_copy(uint16_t old_address, uint16_t new_address);

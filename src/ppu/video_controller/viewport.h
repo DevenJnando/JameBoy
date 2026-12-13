@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+// Addresses
 #ifndef WINDOW_Y_ADDRESS
 #define WINDOW_Y_ADDRESS 0xFF4A
 #endif
@@ -38,6 +39,130 @@
 #define DMA_TRANSFER_ADDRESS 0xFF46
 #endif
 
+// LCD Control Bit Positions
+#ifndef CTRL_LCD_PPU_ENABLE_POS
+#define CTRL_LCD_PPU_ENABLE_POS 7
+#endif
+#ifndef CTRL_WIN_TILEMAP_POS
+#define CTRL_WIN_TILEMAP_POS 6
+#endif
+#ifndef CTRL_WIN_ENABLE_POS
+#define CTRL_WIN_ENABLE_POS 5
+#endif
+#ifndef CTRL_BG_WIN_ADDR_MODE_POS
+#define CTRL_BG_WIN_ADDR_MODE_POS 4
+#endif
+#ifndef CTRL_BG_TILEMAP_AREA_POS
+#define CTRL_BG_TILEMAP_AREA_POS 3
+#endif
+#ifndef CTRL_OBJ_SIZE_POS
+#define CTRL_OBJ_SIZE_POS 2
+#endif
+#ifndef CTRL_OBJ_ENABLE_POS
+#define CTRL_OBJ_ENABLE_POS 1
+#endif
+#ifndef CTRL_BG_WIN_PRIO_POS
+#define CTRL_BG_WIN_PRIO_POS 0
+#endif
+
+// LCD Status Bit Positions
+#ifndef STAT_LYC_LY_SEL_POS
+#define STAT_LYC_LY_SEL_POS 6
+#endif
+#ifndef STAT_MODE_2_SEL_POS
+#define STAT_MODE_2_SEL_POS 5
+#endif
+#ifndef STAT_MODE_1_SEL_POS
+#define STAT_MODE_1_SEL_POS 4
+#endif
+#ifndef STAT_MODE_0_SEL_POS
+#define STAT_MODE_0_SEL_POS 3
+#endif
+#ifndef STAT_LYC_LY_EQ_POS
+#define STAT_LYC_LY_EQ_POS 2
+#endif
+
+// PPU Status Mask
+#ifndef STAT_PPU_MODE_MASK
+#define STAT_PPU_MODE_MASK 0b00000011
+#endif
+
+// LCD Control Masks
+#ifndef SET_CTRL_LCD_PPU_ENABLE_MASK
+#define SET_CTRL_LCD_PPU_ENABLE_MASK (1 << CTRL_LCD_PPU_ENABLE_POS)
+#endif
+#ifndef SET_CTRL_WIN_TILEMAP_MASK
+#define SET_CTRL_WIN_TILEMAP_MASK (1 << CTRL_WIN_TILEMAP_POS)
+#endif
+#ifndef SET_CTRL_WIN_ENABLE_MASK
+#define SET_CTRL_WIN_ENABLE_MASK (1 << CTRL_WIN_ENABLE_POS)
+#endif
+#ifndef SET_CTRL_BG_WIN_ADDR_MODE_MASK
+#define SET_CTRL_BG_WIN_ADDR_MODE_MASK (1 << CTRL_BG_WIN_ADDR_MODE_POS)
+#endif
+#ifndef SET_CTRL_BG_TILEMAP_AREA_MASK
+#define SET_CTRL_BG_TILEMAP_AREA_MASK (1 << CTRL_BG_TILEMAP_AREA_POS)
+#endif
+#ifndef SET_CTRL_OBJ_SIZE_MASK
+#define SET_CTRL_OBJ_SIZE_MASK (1 << CTRL_OBJ_SIZE_POS)
+#endif
+#ifndef SET_CTRL_OBJ_ENABLE_MASK
+#define SET_CTRL_OBJ_ENABLE_MASK (1 << CTRL_OBJ_ENABLE_POS)
+#endif
+#ifndef SET_CTRL_BG_WIN_PRIO_MASK
+#define SET_CTRL_BG_WIN_PRIO_MASK (1 << CTRL_BG_WIN_PRIO_POS)
+#endif
+#ifndef UNSET_CTRL_LCD_PPU_ENABLE_MASK
+#define UNSET_CTRL_LCD_PPU_ENABLE_MASK (0 << CTRL_LCD_PPU_ENABLE_POS)
+#endif
+#ifndef UNSET_CTRL_WIN_TILEMAP_MASK
+#define UNSET_CTRL_WIN_TILEMAP_MASK (0 << CTRL_WIN_TILEMAP_POS)
+#endif
+#ifndef UNSET_CTRL_WIN_ENABLE_MASK
+#define UNSET_CTRL_WIN_ENABLE_MASK (0 << CTRL_WIN_ENABLE_POS)
+#endif
+#ifndef UNSET_CTRL_BG_WIN_ADDR_MODE_MASK
+#define UNSET_CTRL_BG_WIN_ADDR_MODE_MASK (0 << CTRL_BG_WIN_ADDR_MODE_POS)
+#endif
+#ifndef UNSET_CTRL_BG_TILEMAP_AREA_MASK
+#define UNSET_CTRL_BG_TILEMAP_AREA_MASK (0 << CTRL_BG_TILEMAP_AREA_POS)
+#endif
+#ifndef UNSET_CTRL_OBJ_SIZE_MASK
+#define UNSET_CTRL_OBJ_SIZE_MASK (0 << CTRL_OBJ_SIZE_POS)
+#endif
+#ifndef UNSET_CTRL_OBJ_ENABLE_MASK
+#define UNSET_CTRL_OBJ_ENABLE_MASK (0 << CTRL_OBJ_ENABLE_POS)
+#endif
+#ifndef UNSET_CTRL_BG_WIN_PRIO_MASK
+#define UNSET_CTRL_BG_WIN_PRIO_MASK (0 << CTRL_BG_WIN_PRIO_POS)
+#endif
+
+// LCD Status Masks
+#ifndef SET_STAT_LYC_LY_SEL_MASK
+#define SET_STAT_LYC_LY_SEL_MASK (1 << STAT_LYC_LY_SEL_POS)
+#endif
+#ifndef SET_STAT_MODE_2_SEL_MASK
+#define SET_STAT_MODE_2_SEL_MASK (1 << STAT_MODE_2_SEL_POS)
+#endif
+#ifndef SET_STAT_MODE_1_SEL_MASK
+#define SET_STAT_MODE_1_SEL_MASK (1 << STAT_MODE_1_SEL_POS)
+#endif
+#ifndef SET_STAT_MODE_0_SEL_MASK
+#define SET_STAT_MODE_0_SEL_MASK (1 << STAT_MODE_0_SEL_POS)
+#endif
+#ifndef UNSET_STAT_LYC_LY_SEL_MASK
+#define UNSET_STAT_LYC_LY_SEL_MASK (0 << STAT_LYC_LY_SEL_POS)
+#endif
+#ifndef UNSET_STAT_MODE_2_SEL_MASK
+#define UNSET_STAT_MODE_2_SEL_MASK (0 << STAT_MODE_2_SEL_POS)
+#endif
+#ifndef UNSET_STAT_MODE_1_SEL_MASK
+#define UNSET_STAT_MODE_1_SEL_MASK (0 << STAT_MODE_1_SEL_POS)
+#endif
+#ifndef UNSET_STAT_MODE_0_SEL_MASK
+#define UNSET_STAT_MODE_0_SEL_MASK (0 << STAT_MODE_0_SEL_POS)
+#endif
+
 typedef struct {
 	uint8_t* window_y;
 	uint8_t* window_x;
@@ -67,7 +192,44 @@ typedef struct {
 
 extern viewport_registers* viewport_registers_ptr;
 
+// Register init/helper functions
 bool init_viewport_registers();
 oam_struct oam_builder(uint8_t object_y, uint8_t object_x, uint8_t tile_index, uint8_t object_attributes);
 
+// LCD control functions
 
+//Master LCD control write function
+void update_lcd_control_register(uint8_t value);
+
+bool ppu_enabled();
+bool use_second_bg_win_map();
+bool window_enabled();
+bool bg_win_unsigned_addr_mode();
+bool use_second_bg_map();
+bool use_8_16_obj_size();
+bool objects_enabled();
+bool bg_win_priority();
+
+void enable_ppu(bool enable);
+void set_second_bg_win_map(bool second_map);
+void enable_window(bool enable);
+void set_bg_win_addr_mode(bool unsigned_addr_mode);
+void set_second_bg_map(bool second_map);
+void set_8_16_obj_size(bool obj_8_16);
+void enable_objects(bool enable);
+void set_bg_win_priority(bool priority); // This one enables/disables bg + win in DMG mode and sets priority in CGB mode
+
+// LCD status functions
+void update_lcd_status_register(uint8_t value);
+
+bool lyc_eq_ly_select();
+bool mode_2_select();
+bool mode_1_select();
+bool mode_0_select();
+bool lyc_eq_ly();
+uint8_t get_ppu_mode(); // Uses bits 0 and 1 of the status register to get mode 0, 1, 2 or 3 (00, 01, 10, 11)
+
+void select_lyc_eq_ly(bool sel);
+void select_mode_2(bool sel);
+void select_mode_1(bool sel);
+void select_mode_0(bool sel);
