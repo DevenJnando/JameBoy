@@ -1,11 +1,16 @@
 #include "structs.h"
 
-oam_struct oam_builder(uint8_t object_y, uint8_t object_x, uint8_t tile_index, uint8_t object_attributes) {
+oam_struct oam_builder(uint16_t* oam_index_ptr, uint8_t data_bus[]) {
 	oam_struct oam_entry;
-	oam_entry.object_y = object_y;
-	oam_entry.object_x = object_x;
-	oam_entry.tile_index = tile_index;
-	oam_entry.object_attributes = object_attributes;
+	if(*oam_index_ptr >= 0xFE00 && *oam_index_ptr <= 0xFE9C) {
+		oam_entry.object_y = data_bus[*oam_index_ptr];
+		*oam_index_ptr+=1;
+		oam_entry.object_x = data_bus[*oam_index_ptr];
+		*oam_index_ptr+=1;
+		oam_entry.tile_index = data_bus[*oam_index_ptr];
+		*oam_index_ptr+=1;
+		oam_entry.object_attributes = data_bus[*oam_index_ptr];
+	}
 	return oam_entry;
 }
 

@@ -1,6 +1,30 @@
 #include "structs.h"
+#ifndef LCD_SCREEN_WIDTH
+#define LCD_SCREEN_WIDTH 160
+#endif
+#ifndef LCD_SCREEN_HEIGHT
+#define LCD_SCREEN_HEIGHT 144
+#endif
+#ifndef OAM_START_ADDRESS
+#define OAM_START_ADDRESS 0xFE00
+#endif
 #ifndef FULL_FRAME
 #define FULL_FRAME 70224
+#endif
+#ifndef MAX_OBJS_PER_SCANLINE
+#define MAX_OBJS_PER_SCANLINE 10
+#endif
+#ifndef OBJ_Y_OFFSET
+#define OBJ_Y_OFFSET 16
+#endif
+#ifndef OBJ_8_HEIGHT
+#define OBJ_8_HEIGHT 8
+#endif
+#ifndef OBJ_16_HEIGHT
+#define OBJ_16_HEIGHT 16
+#endif
+#ifndef END_OF_OAM_SEARCH
+#define END_OF_OAM_SEARCH 79
 #endif
 
 typedef enum {

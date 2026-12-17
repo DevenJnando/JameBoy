@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "../utils/common.h"
 #include "../ppu/ppu_core/dma_module.h"
+#include "../ppu/ppu_core/ppu.h"
 #include "timer.h"
 #include "interrupts.h"
 #include "address_bus.h"
@@ -28,6 +29,9 @@ void advance_clock_timer(const uint8_t cycles) {
 	const uint16_t old_clock_value = sm83_system_clock;
 	for(uint8_t i = 0; i < cycles; i++) {
 		sm83_system_clock+=1;
+
+		// This may be an anti-pattern...I don't know where else to put it, currently...
+		execute_one_full_ppu_cycle();
 	}
 	*timer_div = sm83_system_clock >> 8;
 	if(tima_overflow) {

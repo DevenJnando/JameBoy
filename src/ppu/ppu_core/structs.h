@@ -47,4 +47,4 @@ void init_fetcher(fetcher_queue* queue);
 bool fetcher_enqueue(fetcher_queue* queue, fifo_pixel pixel);
 fifo_pixel* fetcher_dequeue(fetcher_queue* queue);
 
-oam_struct oam_builder(uint8_t object_y, uint8_t object_x, uint8_t tile_index, uint8_t object_attributes);
+oam_struct oam_builder(uint16_t* oam_index_ptr, uint8_t data_bus[]);
