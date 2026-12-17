@@ -1,0 +1,50 @@
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
+#ifndef MAX_FIFO_LENGTH
+#define MAX_FIFO_LENGTH 16
+#endif
+#ifndef MAX_FETCHER_LENGTH
+#define MAX_FETCHER_LENGTH 8
+#endif
+
+typedef enum {
+	WHITE,
+	LIGHT_GRAY,
+	DARK_GRAY,
+	BLACK
+} colour_value;
+
+typedef struct {
+	uint8_t object_y;
+	uint8_t object_x;
+	uint8_t tile_index;
+	uint8_t object_attributes;
+} oam_struct;
+
+typedef struct {
+	colour_value colour;
+	bool using_default_palette;
+	//uint16_t sprite_priority; doesn't exist in DMG mode. Will implement later
+	bool background_priority;
+} fifo_pixel;
+
+typedef struct {
+	fifo_pixel pixel_queue[MAX_FIFO_LENGTH];
+	size_t head, tail, count;
+} fifo_queue;
+
+typedef struct {
+	fifo_pixel pixel_queue[MAX_FETCHER_LENGTH];
+	size_t head, tail, count;
+} fetcher_queue;
+
+void init_queue(fifo_queue* queue);
+bool fifo_enqueue(fifo_queue* queue, fifo_pixel pixel);
+fifo_pixel* fifo_dequeue(fifo_queue* queue);
+
+void init_fetcher(fetcher_queue* queue);
+bool fetcher_enqueue(fetcher_queue* queue, fifo_pixel pixel);
+fifo_pixel* fetcher_dequeue(fetcher_queue* queue);
+
+oam_struct oam_builder(uint8_t object_y, uint8_t object_x, uint8_t tile_index, uint8_t object_attributes);

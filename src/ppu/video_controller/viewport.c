@@ -3,9 +3,12 @@
 #include "../../utils/common.h"
 #include "../../logger/logger.h"
 #include "../../sm83/address_bus.h"
+#include "../../sm83/interrupts.h"
 
 viewport_registers* viewport_registers_ptr;
 viewport_registers vp_registers = {NULL};
+bool reset_scanlines = false;
+bool ppu_mode_changed = false;
 
 bool init_viewport_registers() {
 	viewport_registers_ptr = &vp_registers;
@@ -27,19 +30,24 @@ bool init_viewport_registers() {
 	viewport_registers_ptr->object_palette_1 = (uint8_t*)&memory_map[OBJECT_PALETTE_1_ADDRESS];
 	viewport_registers_ptr->dma_transfer = (uint8_t*)&memory_map[DMA_TRANSFER_ADDRESS];
 
+	*(viewport_registers_ptr->window_y) = 0x00;
+	*(viewport_registers_ptr->window_x) = 0x00;
+	*(viewport_registers_ptr->lcd_control) = 0x91;
+	*(viewport_registers_ptr->ly_coord) = 0x00;
+	*(viewport_registers_ptr->ly_compare) = 0x00;
+	*(viewport_registers_ptr->lcd_status) = 0x85;
+	*(viewport_registers_ptr->background_y) = 0x00;
+	*(viewport_registers_ptr->background_x) = 0x00;
+	*(viewport_registers_ptr->background_palette) = 0xFC;
+	*(viewport_registers_ptr->object_palette_0) = 0xFF;
+	*(viewport_registers_ptr->object_palette_1) = 0xFF;
+	*(viewport_registers_ptr->dma_transfer) = 0xFF;
+
 	return true;
 }
 
-oam_struct oam_builder(uint8_t object_y, uint8_t object_x, uint8_t tile_index, uint8_t object_attributes) {
-	oam_struct oam_entry;
-	oam_entry.object_y = object_y;
-	oam_entry.object_x = object_x;
-	oam_entry.tile_index = tile_index;
-	oam_entry.object_attributes = object_attributes;
-	return oam_entry;
-}
-
 void update_lcd_control_register(uint8_t value) {
+	bool ppu_enabled_old = ppu_enabled();
 	enable_ppu(IS_BIT_SET(value, CTRL_LCD_PPU_ENABLE_POS));
 	set_second_bg_win_map(IS_BIT_SET(value, CTRL_WIN_TILEMAP_POS));
 	enable_window(IS_BIT_SET(value, CTRL_WIN_ENABLE_POS));
@@ -48,6 +56,11 @@ void update_lcd_control_register(uint8_t value) {
 	set_8_16_obj_size(IS_BIT_SET(value, CTRL_OBJ_SIZE_POS));
 	enable_objects(IS_BIT_SET(value, CTRL_OBJ_ENABLE_POS));
 	set_bg_win_priority(IS_BIT_SET(value, CTRL_BG_WIN_PRIO_POS));
+
+	bool ppu_enabled_current = ppu_enabled();
+	if(ppu_enabled_old != ppu_enabled_current) {
+		reset_scanlines = true; // Very important check if the LCD was disabled and is now enabled, the scanlines must subsequently update from the top of the screen.
+	}
 }
 
 bool ppu_enabled() {
@@ -146,6 +159,19 @@ void set_bg_win_priority(bool priority) {
 	}
 }
 
+void compare_lyc_to_ly() {
+	uint8_t ly_value = *(viewport_registers_ptr->ly_coord);
+	uint8_t lyc_value = *(viewport_registers_ptr->ly_compare);
+	if(ly_value == lyc_value) {
+		*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), SET_STAT_LYC_LY_EQ_MASK);
+	} else {
+		*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), UNSET_STAT_LYC_LY_EQ_MASK);
+	}
+	if(ppu_enabled() && lyc_eq_ly_select() && lyc_eq_ly()) {
+		set_stat_flag();
+	}
+}
+
 void update_lcd_status_register(uint8_t value) {
 	select_lyc_eq_ly(IS_BIT_SET(value, STAT_LYC_LY_SEL_POS));
 	select_mode_2(IS_BIT_SET(value, STAT_MODE_2_SEL_POS));
@@ -175,6 +201,16 @@ bool lyc_eq_ly() {
 
 uint8_t get_ppu_mode() {
 	return (*(viewport_registers_ptr->lcd_status) & STAT_PPU_MODE_MASK);
+}
+
+void set_ppu_mode(uint8_t mode) {
+	if(mode >= 0 || mode <= 3) {
+		uint8_t old_mode = get_ppu_mode();
+		*(viewport_registers_ptr->lcd_status) |= mode;
+		if(mode != old_mode) {
+			ppu_mode_changed = true;
+		}
+	}
 }
 
 void select_lyc_eq_ly(bool sel) {

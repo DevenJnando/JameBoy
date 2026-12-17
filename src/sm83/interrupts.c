@@ -34,14 +34,6 @@ void set_interrupt_flag(uint8_t value_to_write) {
 	VBlank sets/unsets
 */
 
-void set_vblank_enable() {
-	*interrupt_enable_register = SET_BIT(*interrupt_enable_register, SET_VBLANK_FLAG_MASK);
-}
-
-void unset_vblank_enable() {
-	*interrupt_enable_register = UNSET_BIT(*interrupt_enable_register, UNSET_VBLANK_FLAG_MASK);
-}
-
 void set_vblank_flag() {
 	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, SET_VBLANK_FLAG_MASK);
 }
@@ -53,14 +45,6 @@ void unset_vblank_flag() {
 /*
 	STAT sets/unsets
 */
-
-void set_stat_enable() {
-	*interrupt_enable_register = SET_BIT(*interrupt_enable_register, SET_STAT_FLAG_MASK);
-}
-
-void unset_stat_enable() {
-	*interrupt_enable_register = UNSET_BIT(*interrupt_enable_register, UNSET_STAT_FLAG_MASK);
-}
 
 void set_stat_flag() {
 	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, SET_STAT_FLAG_MASK);
@@ -74,14 +58,6 @@ void unset_stat_flag() {
 	Timer sets/unsets
 */
 
-void set_timer_enable() {
-	*interrupt_enable_register = SET_BIT(*interrupt_enable_register, SET_TIMER_FLAG_MASK);
-}
-
-void unset_timer_enable() {
-	*interrupt_enable_register = UNSET_BIT(*interrupt_enable_register, UNSET_TIMER_FLAG_MASK);
-}
-
 void set_timer_flag() {
 	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, SET_TIMER_FLAG_MASK);
 }
@@ -94,14 +70,6 @@ void unset_timer_flag() {
 	Serial sets/unsets
 */
 
-void set_serial_enable() {
-	*interrupt_enable_register = SET_BIT(*interrupt_enable_register, SET_SERIAL_FLAG_MASK);
-}
-
-void unset_serial_enable() {
-	*interrupt_enable_register = UNSET_BIT(*interrupt_enable_register, UNSET_SERIAL_FLAG_MASK);
-}
-
 void set_serial_flag() {
 	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, SET_SERIAL_FLAG_MASK);
 }
@@ -113,14 +81,6 @@ void unset_serial_flag() {
 /*
 	Joypad sets/unsets
 */
-
-void set_joypad_enable() {
-	*interrupt_enable_register = SET_BIT(*interrupt_enable_register, SET_JOYPAD_FLAG_MASK);
-}
-
-void unset_joypad_enable() {
-	*interrupt_enable_register = UNSET_BIT(*interrupt_enable_register, UNSET_JOYPAD_FLAG_MASK);
-}
 
 void set_joypad_flag() {
 	*interrupt_flag_register = SET_BIT(*interrupt_enable_register, SET_JOYPAD_FLAG_MASK);

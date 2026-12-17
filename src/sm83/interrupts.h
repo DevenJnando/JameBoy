@@ -85,38 +85,28 @@ void toggle_master_interrupt(bool enable);
 void set_interrupt_enable(uint8_t value_to_write);
 void set_interrupt_flag(uint8_t value_to_write);
 /*
-	Set/unset vblank enable/flag by bit value (event trigger)
+	Set/unset vblank flag by bit value (event trigger)
 */
-void set_vblank_enable();
-void unset_vblank_enable();
 void set_vblank_flag();
 void unset_vblank_flag();
 /*
-	Set/unset stat enable/flag by bit value (event trigger)
+	Set/unset stat flag by bit value (event trigger)
 */
-void set_stat_enable();
-void unset_stat_enable();
 void set_stat_flag();
 void unset_stat_flag();
 /*
-	Set/unset timer enable/flag by bit value (event trigger)
+	Set/unset timer flag by bit value (event trigger)
 */
-void set_timer_enable();
-void unset_timer_enable();
 void set_timer_flag();
 void unset_timer_flag();
 /*
-	Set/unset serial enable/flag by bit value (event trigger)
+	Set/unset serial flag by bit value (event trigger)
 */
-void set_serial_enable();
-void unset_serial_enable();
 void set_serial_flag();
 void unset_serial_flag();
 /*
-	Set/unset joypad enable/flag by bit value (event trigger)
+	Set/unset joypad flag by bit value (event trigger)
 */
-void set_joypad_enable();
-void unset_joypad_enable();
 void set_joypad_flag();
 void unset_joypad_flag();
 

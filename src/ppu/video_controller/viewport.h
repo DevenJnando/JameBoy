@@ -150,6 +150,9 @@
 #ifndef SET_STAT_MODE_0_SEL_MASK
 #define SET_STAT_MODE_0_SEL_MASK (1 << STAT_MODE_0_SEL_POS)
 #endif
+#ifndef SET_STAT_LYC_LY_EQ_MASK
+#define SET_STAT_LYC_LY_EQ_MASK (1 << STAT_LYC_LY_EQ_POS)
+#endif
 #ifndef UNSET_STAT_LYC_LY_SEL_MASK
 #define UNSET_STAT_LYC_LY_SEL_MASK (0 << STAT_LYC_LY_SEL_POS)
 #endif
@@ -161,6 +164,9 @@
 #endif
 #ifndef UNSET_STAT_MODE_0_SEL_MASK
 #define UNSET_STAT_MODE_0_SEL_MASK (0 << STAT_MODE_0_SEL_POS)
+#endif
+#ifndef UNSET_STAT_LYC_LY_EQ_MASK
+#define UNSET_STAT_LYC_LY_EQ_MASK (0 << STAT_LYC_LY_EQ_POS)
 #endif
 
 typedef struct {
@@ -183,18 +189,12 @@ typedef struct {
 	//uint8_t object_palette_data; // Only used in CGB mode - omitted for now
 } viewport_registers;
 
-typedef struct {
-	uint8_t object_y;
-	uint8_t object_x;
-	uint8_t tile_index;
-	uint8_t object_attributes;
-} oam_struct;
-
 extern viewport_registers* viewport_registers_ptr;
+extern bool reset_scanlines;
+extern bool ppu_mode_changed;
 
-// Register init/helper functions
+// Register init
 bool init_viewport_registers();
-oam_struct oam_builder(uint8_t object_y, uint8_t object_x, uint8_t tile_index, uint8_t object_attributes);
 
 // LCD control functions
 
@@ -219,6 +219,9 @@ void set_8_16_obj_size(bool obj_8_16);
 void enable_objects(bool enable);
 void set_bg_win_priority(bool priority); // This one enables/disables bg + win in DMG mode and sets priority in CGB mode
 
+// LY/LYC functions
+void compare_lyc_to_ly();
+
 // LCD status functions
 void update_lcd_status_register(uint8_t value);
 
@@ -228,6 +231,7 @@ bool mode_1_select();
 bool mode_0_select();
 bool lyc_eq_ly();
 uint8_t get_ppu_mode(); // Uses bits 0 and 1 of the status register to get mode 0, 1, 2 or 3 (00, 01, 10, 11)
+void set_ppu_mode(uint8_t mode); // Uses bits 0 and 1 of the status register to set mode 0, 1, 2 or 3 (00, 01, 10, 11)
 
 void select_lyc_eq_ly(bool sel);
 void select_mode_2(bool sel);

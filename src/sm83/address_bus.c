@@ -6,6 +6,7 @@
 #include "../cartridge/cartridge.h"
 #include "../ppu/video_controller/viewport.h"
 #include "../ppu/ppu_core/dma_module.h"
+#include "../ppu/ppu_core/ppu.h"
 #include "../logger/logger.h"
 
 uint8_t memory_map[MEMORY_SIZE];
@@ -92,6 +93,11 @@ void address_bus_write(uint16_t address, uint8_t value) {
 		}
 		if(address == 0xFF41) {
 			update_lcd_status_register(value);
+			conditional_stat_interrupt();
+		}
+		if(address == 0xFF45) {
+			memory_map[address] = value;
+			compare_lyc_to_ly();
 		}
 		if(address == 0xFF46) {
 			uint16_t source_address = value << 8;
