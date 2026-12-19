@@ -27,6 +27,19 @@
 #define END_OF_OAM_SEARCH 79
 #endif
 
+#ifndef DEFAULT_TILE_INDEX_ADDRESS
+#define DEFAULT_TILE_INDEX_ADDRESS 0x9800
+#endif
+#ifndef ALT_TILE_INDEX_ADDRESS
+#define ALT_TILE_INDEX_ADDRESS 0x9C00
+#endif
+#ifndef DEFAULT_TILEMAP_ADDRESS
+#define DEFAULT_TILEMAP_ADDRESS 0x8000
+#endif
+#ifndef ALT_TILEMAP_ADDRESS
+#define ALT_TILEMAP_ADDRESS 0x8800
+#endif
+
 typedef enum {
 	HBLANK,
 	VBLANK,
@@ -58,6 +71,7 @@ void pixel_transfer_mode_behaviour();
 void hblank_mode_behaviour();
 void vblank_mode_behaviour();
 
-// Fetcher-specific functions
+// Fetcher/render functions
 void ppu_fetch();
+void render_pixel();
 fifo_pixel extract_pixel_from_tile(bool type, uint8_t position);

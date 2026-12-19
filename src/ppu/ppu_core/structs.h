@@ -23,6 +23,10 @@ typedef struct {
 } oam_struct;
 
 typedef struct {
+	uint8_t extra_dots;
+} extra_dot_closure;
+
+typedef struct {
 	colour_value colour;
 	bool using_default_palette;
 	//uint16_t sprite_priority; doesn't exist in DMG mode. Will implement later
@@ -39,12 +43,28 @@ typedef struct {
 	size_t head, tail, count;
 } fetcher_queue;
 
+typedef struct {
+	uint16_t tile_index;
+	uint8_t low_byte;
+	uint8_t high_byte;
+} fetcher_closure;
+
 void init_queue(fifo_queue* queue);
 bool fifo_enqueue(fifo_queue* queue, fifo_pixel pixel);
 fifo_pixel* fifo_dequeue(fifo_queue* queue);
+void clear_fifo_queue(fifo_queue* queue);
 
 void init_fetcher(fetcher_queue* queue);
 bool fetcher_enqueue(fetcher_queue* queue, fifo_pixel pixel);
 fifo_pixel* fetcher_dequeue(fetcher_queue* queue);
+void clear_fetcher_queue(fetcher_queue* queue);
+
+void set_extra_dots(extra_dot_closure* closure, uint8_t extra_dots);
+void extra_dot_countdown(extra_dot_closure* closure);
+
+void set_tile_index(fetcher_closure* closure, uint16_t tile_index);
+void set_tile_low_byte(fetcher_closure* closure, uint8_t low_byte);
+void set_tile_high_byte(fetcher_closure* closure, uint8_t high_byte);
+void clear_fetcher_closure(fetcher_closure* closure);
 
 oam_struct oam_builder(uint16_t* oam_index_ptr, uint8_t data_bus[]);

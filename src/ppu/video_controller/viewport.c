@@ -64,35 +64,43 @@ void update_lcd_control_register(uint8_t value) {
 }
 
 bool ppu_enabled() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_LCD_PPU_ENABLE_POS);
+	bool is_enabled = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_LCD_PPU_ENABLE_POS);
+	return is_enabled;
 }
 
 bool use_second_bg_win_map() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_WIN_TILEMAP_POS);
+	bool use_second_map = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_WIN_TILEMAP_POS);
+	return use_second_map;
 }
 
 bool window_enabled() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_WIN_ENABLE_POS);
+	bool is_enabled = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_WIN_ENABLE_POS);
+	return is_enabled;
 }
 
 bool bg_win_unsigned_addr_mode() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_BG_WIN_ADDR_MODE_POS);
+	bool use_unsigned_mode = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_BG_WIN_ADDR_MODE_POS);
+	return use_unsigned_mode;
 }
 
 bool use_second_bg_map() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_BG_TILEMAP_AREA_POS);
+	bool use_second_map = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_BG_TILEMAP_AREA_POS);
+	return use_second_map;
 }
 
 bool use_8_16_obj_size() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_OBJ_SIZE_POS);
+	bool use_16_size = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_OBJ_SIZE_POS);
+	return use_16_size;
 }
 
 bool objects_enabled() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_OBJ_ENABLE_POS);
+	bool is_enabled = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_OBJ_ENABLE_POS);IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_OBJ_ENABLE_POS);
+	return is_enabled;
 }
 
 bool bg_win_priority() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_BG_WIN_PRIO_POS);
+	bool has_priority = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_BG_WIN_PRIO_POS);
+	return has_priority;
 }
 
 void enable_ppu(bool enable) {
@@ -180,23 +188,28 @@ void update_lcd_status_register(uint8_t value) {
 }
 
 bool lyc_eq_ly_select() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_status), STAT_LYC_LY_SEL_POS);
+	bool use_lyc_eq_ly = IS_BIT_SET(*(viewport_registers_ptr->lcd_status), STAT_LYC_LY_SEL_POS);
+	return use_lyc_eq_ly;
 }
 
 bool mode_2_select() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_status), STAT_MODE_2_SEL_POS);
+	bool mode_2 = IS_BIT_SET(*(viewport_registers_ptr->lcd_status), STAT_MODE_2_SEL_POS);
+	return mode_2;
 }
 
 bool mode_1_select() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_status), STAT_MODE_1_SEL_POS);
+	bool mode_1 = IS_BIT_SET(*(viewport_registers_ptr->lcd_status), STAT_MODE_1_SEL_POS);
+	return mode_1;
 }
 
 bool mode_0_select() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_status), STAT_MODE_0_SEL_POS);
+	bool mode_0 = IS_BIT_SET(*(viewport_registers_ptr->lcd_status), STAT_MODE_0_SEL_POS);
+	return mode_0;
 }
 
 bool lyc_eq_ly() {
-	return IS_BIT_SET(*(viewport_registers_ptr->lcd_status), STAT_LYC_LY_EQ_POS);
+	bool eq_ly = IS_BIT_SET(*(viewport_registers_ptr->lcd_status), STAT_LYC_LY_EQ_POS);
+	return eq_ly;
 }
 
 uint8_t get_ppu_mode() {
@@ -205,9 +218,11 @@ uint8_t get_ppu_mode() {
 
 void set_ppu_mode(uint8_t mode) {
 	if(mode >= 0 || mode <= 3) {
+		printf("Changing mode to: %d \n", mode);
 		uint8_t old_mode = get_ppu_mode();
-		*(viewport_registers_ptr->lcd_status) |= mode;
-		if(mode != old_mode) {
+		*(viewport_registers_ptr->lcd_status) = (*(viewport_registers_ptr->lcd_status) & ~0x03) | (mode & 0x03);
+		uint8_t new_mode = get_ppu_mode();
+		if(new_mode != old_mode) {
 			ppu_mode_changed = true;
 		}
 	}

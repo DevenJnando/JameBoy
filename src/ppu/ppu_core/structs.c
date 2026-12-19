@@ -1,19 +1,5 @@
 #include "structs.h"
 
-oam_struct oam_builder(uint16_t* oam_index_ptr, uint8_t data_bus[]) {
-	oam_struct oam_entry;
-	if(*oam_index_ptr >= 0xFE00 && *oam_index_ptr <= 0xFE9C) {
-		oam_entry.object_y = data_bus[*oam_index_ptr];
-		*oam_index_ptr+=1;
-		oam_entry.object_x = data_bus[*oam_index_ptr];
-		*oam_index_ptr+=1;
-		oam_entry.tile_index = data_bus[*oam_index_ptr];
-		*oam_index_ptr+=1;
-		oam_entry.object_attributes = data_bus[*oam_index_ptr];
-	}
-	return oam_entry;
-}
-
 void init_queue(fifo_queue* queue) {
 	queue->tail = 0;
 	queue->head = 0;
@@ -38,6 +24,12 @@ fifo_pixel* fifo_dequeue(fifo_queue* queue) {
 	queue->head = (queue->head + 1) % MAX_FIFO_LENGTH;
 	queue->count-=1;
 	return pixel;
+}
+
+void clear_fifo_queue(fifo_queue* queue) {
+	while(fifo_dequeue(queue) != NULL) {
+		continue;
+	}
 }
 
 void init_fetcher(fetcher_queue* queue) {
@@ -66,3 +58,48 @@ fifo_pixel* fetcher_dequeue(fetcher_queue* queue) {
 	return pixel;
 }
 
+void clear_fetcher_queue(fetcher_queue* queue) {
+	while(fetcher_dequeue(queue) != NULL) {
+		continue;
+	}
+}
+
+oam_struct oam_builder(uint16_t* oam_index_ptr, uint8_t data_bus[]) {
+	oam_struct oam_entry;
+	if(*oam_index_ptr >= 0xFE00 && *oam_index_ptr <= 0xFE9C) {
+		oam_entry.object_y = data_bus[*oam_index_ptr];
+		*oam_index_ptr+=1;
+		oam_entry.object_x = data_bus[*oam_index_ptr];
+		*oam_index_ptr+=1;
+		oam_entry.tile_index = data_bus[*oam_index_ptr];
+		*oam_index_ptr+=1;
+		oam_entry.object_attributes = data_bus[*oam_index_ptr];
+	}
+	return oam_entry;
+}
+
+void set_extra_dots(extra_dot_closure* closure, uint8_t extra_dots) {
+	closure->extra_dots = extra_dots;
+}
+
+void extra_dot_countdown(extra_dot_closure* closure) {
+	closure->extra_dots--;
+}
+
+void set_tile_index(fetcher_closure* closure, uint16_t tile_index) {
+	closure->tile_index = tile_index;
+}
+
+void set_tile_low_byte(fetcher_closure* closure, uint8_t low_byte) {
+	closure->low_byte = low_byte;
+}
+
+void set_tile_high_byte(fetcher_closure* closure, uint8_t high_byte) {
+	closure->high_byte = high_byte;
+}
+
+void clear_fetcher_closure(fetcher_closure* closure) {
+	closure->tile_index = 0;
+	closure->low_byte = 0;
+	closure->high_byte = 0;
+}
