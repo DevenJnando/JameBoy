@@ -218,7 +218,6 @@ uint8_t get_ppu_mode() {
 
 void set_ppu_mode(uint8_t mode) {
 	if(mode >= 0 || mode <= 3) {
-		printf("Changing mode to: %d \n", mode);
 		uint8_t old_mode = get_ppu_mode();
 		*(viewport_registers_ptr->lcd_status) = (*(viewport_registers_ptr->lcd_status) & ~0x03) | (mode & 0x03);
 		uint8_t new_mode = get_ppu_mode();

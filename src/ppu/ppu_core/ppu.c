@@ -28,6 +28,7 @@ uint8_t fetch_x_index = 0;
 uint16_t fetch_counter = 0;
 fetcher_closure fetch_closure;
 bool prefetch_delay;
+bool ly_reset = false;
 
 void init_ppu() {
 	if(!init_viewport_registers()) {
@@ -58,7 +59,7 @@ void reset_ppu() {
 	scanline_dot_counter = 0;
 	ppu_clock_cycle_counter = 0;
 	*(viewport_registers_ptr->ly_coord) = 0;
-	set_ppu_mode(OAM_SCAN);
+	set_ppu_mode(HBLANK);
 	prefetch_delay = true;
 	reset_scanlines = false;
 	fetch_counter = 0;
@@ -70,31 +71,41 @@ void reset_ppu() {
 void execute_one_full_ppu_cycle() {
 	if(ppu_enabled()) {
 		if(reset_scanlines) {
+
 			// Only triggers upon the LCD re-enabling. Resets the PPU to draw from the top of the screen from cycle 0.
+			
 			reset_ppu();
 		}
 		if(get_ppu_mode() == OAM_SCAN) {
+
 			// Search for objects to be drawn on screen
-			oam_mode_behaviour();
+
 			if(scanline_dot_counter == END_OF_OAM_SEARCH) {
 				set_ppu_mode(PIXEL_TRANSFER);
 			}
+			oam_mode_behaviour();
 		}
 		if(get_ppu_mode() == PIXEL_TRANSFER) {
+
 			// Sending individual pixels to screen for rendering
+
 			pixel_transfer_mode_behaviour();
-			if(fetch_x_index == 20) {
+			if(fetch_x_index == MAX_TILES_PER_SCANLINE) {
 				fetch_counter = 0;
 				fetch_x_index = 0;
 				set_ppu_mode(HBLANK);
 			}
 		}
 		if(get_ppu_mode() == HBLANK) {
+
 			// Waiting for the end of the current scanline
+
 			hblank_mode_behaviour();
 		}
 		if(get_ppu_mode() == VBLANK) {
+
 			// Waiting for the end of the current frame
+
 			vblank_mode_behaviour();
 		}
 		scanline_dot_counter+=1;
@@ -149,6 +160,46 @@ void hblank_mode_behaviour() {
 		conditional_stat_interrupt();
 		ppu_mode_changed = false;
 	}
+	if(prefetch_delay && *(viewport_registers_ptr->ly_coord) == 0) {
+
+		/* 
+			In an ideal world, this block REALLY shouldn't trigger. 
+			On real hardware, disabling and re-enabling the screen mid-frame can permanently damge the screen
+			(if done during VBLANK) and can cause weird graphical glitches for a few frames after the fact.
+
+			That being said, it technically can be done, therefore the appropriate behaviour should be emulated.
+			When the PPU is re-enabled mid-frame, the HBLANK period shortens by 1 full machine cycle.
+
+			If a re-enable occurs during OAM sprite searching, the remainder of sprite searches are cancelled and
+			the PPU begins drawing the first scanline on the 80th cycle. 
+		*/
+
+		if(scanline_dot_counter == END_OF_OAM_SEARCH) {
+			set_ppu_mode(PIXEL_TRANSFER);
+		} else if(scanline_dot_counter == EARLY_END_OF_SCANLINE) {
+			scanline_dot_counter = 0;
+			*(viewport_registers_ptr->ly_coord)+=1;
+			compare_lyc_to_ly();
+			if(*(viewport_registers_ptr->ly_coord) == LCD_SCREEN_HEIGHT) {
+				set_ppu_mode(VBLANK);
+			} else {
+				set_ppu_mode(OAM_SCAN);
+			}
+		}
+	}
+
+	// This is normal HBLANK behaviour
+	
+	if(scanline_dot_counter >= END_OF_SCANLINE) {
+		scanline_dot_counter = 0;
+		*(viewport_registers_ptr->ly_coord)+=1;
+		compare_lyc_to_ly();
+		if(*(viewport_registers_ptr->ly_coord) == LCD_SCREEN_HEIGHT) {
+			set_ppu_mode(VBLANK);
+		} else {
+			set_ppu_mode(OAM_SCAN);
+		}
+	}
 }
 
 void vblank_mode_behaviour() {
@@ -156,6 +207,21 @@ void vblank_mode_behaviour() {
 	if(ppu_mode_changed) {
 		conditional_stat_interrupt();
 		ppu_mode_changed = false;
+	}
+	if(*(viewport_registers_ptr->ly_coord) == RESET_LY_LINE) {
+		*(viewport_registers_ptr->ly_coord) = 0;
+		compare_lyc_to_ly();
+		ly_reset = true;
+	}
+	if(scanline_dot_counter >= END_OF_SCANLINE) {
+		scanline_dot_counter = 0;
+		if(!ly_reset) {
+			*(viewport_registers_ptr->ly_coord)+=1;
+			compare_lyc_to_ly();
+		} else {
+			render_frame();
+			set_ppu_mode(OAM_SCAN);
+		}
 	}
 }
 
@@ -264,6 +330,12 @@ void render_pixel() {
 	while(background_fifo_ptr->count > 0) {
 		fifo_dequeue(background_fifo_ptr);
 	}
+}
+
+void render_frame() {
+
+	// TODO: This is the function which will render the entire frame into the SDL context.
+
 }
 
 void conditional_stat_interrupt() {

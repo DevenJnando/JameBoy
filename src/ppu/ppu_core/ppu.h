@@ -14,6 +14,9 @@
 #ifndef MAX_OBJS_PER_SCANLINE
 #define MAX_OBJS_PER_SCANLINE 10
 #endif
+#ifndef MAX_TILES_PER_SCANLINE
+#define MAX_TILES_PER_SCANLINE 20
+#endif
 #ifndef OBJ_Y_OFFSET
 #define OBJ_Y_OFFSET 16
 #endif
@@ -24,7 +27,19 @@
 #define OBJ_16_HEIGHT 16
 #endif
 #ifndef END_OF_OAM_SEARCH
-#define END_OF_OAM_SEARCH 79
+#define END_OF_OAM_SEARCH 80
+#endif
+#ifndef EARLY_END_OF_SCANLINE
+#define EARLY_END_OF_SCANLINE 452
+#endif
+#ifndef END_OF_SCANLINE
+#define END_OF_SCANLINE 456
+#endif
+#ifndef RESET_LY_LINE
+#define RESET_LY_LINE 153
+#endif
+#ifndef END_OF_VBLANK
+#define END_OF_VBLANK 154
 #endif
 
 #ifndef DEFAULT_TILE_INDEX_ADDRESS
@@ -75,3 +90,4 @@ void vblank_mode_behaviour();
 void ppu_fetch();
 void render_pixel();
 fifo_pixel extract_pixel_from_tile(bool type, uint8_t position);
+void render_frame();
