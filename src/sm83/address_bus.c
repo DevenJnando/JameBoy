@@ -83,28 +83,28 @@ void address_bus_write(uint16_t address, uint8_t value) {
 		// they're in a more concrete state.
 		if(address == 0xFF04) {
 			memory_map[address] = value;
-			reset_timer();
+			reset_timer(); // Timer interrupt register
 		}
 		if(address == 0xFF07) {
-			memory_map[address] = value & 0b00000111;
+			memory_map[address] = value & 0b00000111; // Divider register (Timer interface)
 		}
 		if(address == 0xFF40) {
-			update_lcd_control_register(value);
+			update_lcd_control_register(value); // LCD control register
 		}
 		if(address == 0xFF41) {
-			update_lcd_status_register(value);
+			update_lcd_status_register(value); // LCD STAT register
 			conditional_stat_interrupt();
 		}
 		if(address == 0xFF45) {
 			memory_map[address] = value;
-			compare_lyc_to_ly();
+			compare_lyc_to_ly(); // LYC register (written directly by the program, access on a machine level is read-only)
 		}
 		if(address == 0xFF46) {
 			uint16_t source_address = value << 8;
-			start_dma_transfer(source_address);
+			start_dma_transfer(source_address); // DMA register
 		}
 		if(address == 0xFF0F) {
-			set_interrupt_flag(value); // Direct call to interrupt flag - cleaner
+			set_interrupt_flag(value); // Direct call to interrupt flag - not recommended behaviour, but some games do it this way.
 		}
 		if(address == 0xFF02 && value == 0x81) { // Temporary means of getting output from test ROMs
 			char c = memory_map[0xFF01];
