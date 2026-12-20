@@ -10,6 +10,19 @@ viewport_registers vp_registers = {NULL};
 bool reset_scanlines = false;
 bool ppu_mode_changed = false;
 
+uint8_t current_background_palette[4] = {0, 1, 2, 3};
+uint8_t current_obj_0_palette[4] = {0, 1, 2, 3};
+uint8_t current_obj_1_palette[4] = {0, 1, 2, 3};
+
+const SDL_Color green_blank_screen = {215, 255, 60, 255};
+const SDL_Color green_colour_palette[4] = { // R, G, B, A
+	{190, 210, 70, 255}, // WHITE
+	{125, 140, 45, 255}, // LIGHT GRAY
+	{78, 85, 29, 255}, // DARK GRAY
+	{50, 55, 20, 255}, // BLACK
+};
+
+
 bool init_viewport_registers() {
 	viewport_registers_ptr = &vp_registers;
 	if(!viewport_registers_ptr) {
@@ -257,4 +270,26 @@ void select_mode_0(bool sel) {
 	} else {
 		*(viewport_registers_ptr->lcd_status) = UNSET_BIT(*(viewport_registers_ptr->lcd_status), UNSET_STAT_MODE_0_SEL_MASK);
 	}
+}
+
+void write_to_palette_register(uint16_t address) {
+	uint8_t palette_value = address_bus_read(address);
+	switch(address) {
+		case BACKGROUND_PALETTE_ADDRESS:
+			set_palette(palette_value, current_background_palette);
+			break;
+		case OBJECT_PALETTE_0_ADDRESS:
+			set_palette(palette_value, current_obj_0_palette);
+			break;
+		case OBJECT_PALETTE_1_ADDRESS:
+			set_palette(palette_value, current_obj_1_palette);
+			break;
+	}
+}
+
+void set_palette(uint8_t value, uint8_t* palette) {
+	palette[0] = (value & 0b00000011);
+	palette[1] = (value & 0b00001100) >> 2;
+	palette[2] = (value & 0b00110000) >> 4;
+	palette[3] = (value & 0b11000000) >> 6;
 }

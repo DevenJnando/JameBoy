@@ -23,6 +23,9 @@ uint8_t address_bus_read(uint16_t address) {
 		return memory_bank_read_behaviour(&cartridge_rom_data, address); // Switchable cartridge ROM bank
 	}
 	if(address >= 0x8000 && address <= 0x9FFF) {
+		if(get_ppu_mode() == PIXEL_TRANSFER) {
+			return 0xFF; // VRAM is inaccessible to reads during mode 3. All reads return 0xFF.
+		}
 		return memory_map[address]; // VRAM (in CGB mode, this is switchable)
 	}
 	if(address >= 0xA000 && address <= 0xBFFF) {
@@ -38,6 +41,10 @@ uint8_t address_bus_read(uint16_t address) {
 		return memory_map[address]; // Echo RAM (shouldn't really be accessible, points to 0xC000 - 0xDDFF)
 	}
 	if(address >= 0xFE00 && address <= 0xFE9F) {
+		if(get_ppu_mode() == OAM_SCAN ||
+		   get_ppu_mode() == PIXEL_TRANSFER) {
+			return 0xFF; // OAM is inaccessible to reads outside of OAM scan and DMA transfer during these modes. All reads return 0xFF.
+		}
 		return memory_map[address]; // Object Attribute Memory (OAM)
 	}
 	if(address >= 0xFEA0 && address <= 0xFEFF) {
@@ -59,6 +66,9 @@ void address_bus_write(uint16_t address, uint8_t value) {
 		memory_bank_write_behaviour(&memory_map, address, value); // All Cartridge ROM bank ranges
 	}
 	if(address >= 0x8000 && address <= 0x9FFF) {
+		if(get_ppu_mode() == PIXEL_TRANSFER) {
+			return; // VRAM is inaccessible to writes during mode 3. All writes result in no action.
+		}
 		memory_map[address] = value; // VRAM
 	}
 	if(address >= 0xA000 && address <= 0xBFFF) {
@@ -73,6 +83,13 @@ void address_bus_write(uint16_t address, uint8_t value) {
 	if(address >= 0xE000 && address <= 0xFDFF) {
 		memory_map[address] = value;
 		memory_map[address - 0x2000] = value; // Mirrors write to work RAM
+	}
+	if(address >= 0xFE00 && address <= 0xFE9F) {
+		if(get_ppu_mode() == OAM_SCAN ||
+		   get_ppu_mode() == PIXEL_TRANSFER) {
+			return; // OAM is inaccessible to writes outside of OAM scan and DMA transfer during these modes. All writes result in no action.
+		}
+		memory_map[address] = value;
 	}
 	if(address >= 0xFEA0 && address <= 0xFEFF) {
 		write_to_logger("Attempted to write to prohibited address: %.4X \n", 1, address);
@@ -102,6 +119,10 @@ void address_bus_write(uint16_t address, uint8_t value) {
 		if(address == 0xFF46) {
 			uint16_t source_address = value << 8;
 			start_dma_transfer(source_address); // DMA register
+		}
+		if(address >= 0xFF47 && address <= 0xFF49) {
+			memory_map[address] = value;
+			write_to_palette_register(address);
 		}
 		if(address == 0xFF0F) {
 			set_interrupt_flag(value); // Direct call to interrupt flag - not recommended behaviour, but some games do it this way.

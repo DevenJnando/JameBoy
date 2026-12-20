@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stdbool.h>
+#include <SDL3/SDL.h>
 
 // Addresses
 #ifndef WINDOW_Y_ADDRESS
@@ -193,6 +194,13 @@ extern viewport_registers* viewport_registers_ptr;
 extern bool reset_scanlines;
 extern bool ppu_mode_changed;
 
+extern uint8_t current_background_palette[4];
+extern uint8_t current_obj_0_palette[4];
+extern uint8_t current_obj_1_palette[4];
+
+extern const SDL_Color green_blank_screen;
+extern const SDL_Color green_colour_palette[4];
+
 // Register init
 bool init_viewport_registers();
 
@@ -237,3 +245,7 @@ void select_lyc_eq_ly(bool sel);
 void select_mode_2(bool sel);
 void select_mode_1(bool sel);
 void select_mode_0(bool sel);
+
+// Palette functions
+void write_to_palette_register(uint16_t address);
+void set_palette(uint8_t value, uint8_t* palette);

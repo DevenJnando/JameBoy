@@ -4,6 +4,7 @@
 #include "../../utils/common.h"
 #include "../../sm83/interrupts.h"
 #include "../../sm83/address_bus.h"
+#include "../../sm83/control.h"
 #include "../../logger/logger.h"
 
 fifo_queue background_fifo;
@@ -19,6 +20,7 @@ uint16_t oam_index = OAM_START_ADDRESS;
 uint8_t obj_buffer_count = 0;
 
 uint8_t pixels_on_screen[LCD_SCREEN_HEIGHT][LCD_SCREEN_WIDTH];
+uint8_t scroll_x_discard_pixels = 0;
 uint8_t screen_x_index = 0;
 uint8_t screen_y_index = 0;
 uint16_t scanline_dot_counter = 0;
@@ -28,6 +30,7 @@ uint8_t fetch_x_index = 0;
 uint16_t fetch_counter = 0;
 fetcher_closure fetch_closure;
 bool prefetch_delay;
+bool first_fetch;
 bool ly_reset = false;
 
 void init_ppu() {
@@ -61,6 +64,7 @@ void reset_ppu() {
 	*(viewport_registers_ptr->ly_coord) = 0;
 	set_ppu_mode(HBLANK);
 	prefetch_delay = true;
+	first_fetch = true;
 	reset_scanlines = false;
 	fetch_counter = 0;
 	fetch_x_index = 0;
@@ -90,8 +94,9 @@ void execute_one_full_ppu_cycle() {
 			// Sending individual pixels to screen for rendering
 
 			pixel_transfer_mode_behaviour();
-			if(fetch_x_index == MAX_TILES_PER_SCANLINE) {
+			if(screen_x_index == LCD_SCREEN_WIDTH) {
 				fetch_counter = 0;
+				screen_x_index = 0;
 				fetch_x_index = 0;
 				set_ppu_mode(HBLANK);
 			}
@@ -142,6 +147,9 @@ void pixel_transfer_mode_behaviour() {
 		set_extra_dots(&fifo_flush, 8); // The first 8 pixels are always discarded - real hardware needs 8 cycles to flush the background FIFO
 		ppu_mode_changed = false;
 		prefetch_delay = true;
+		first_fetch = true;
+		scroll_x_discard_pixels = (*viewport_registers_ptr->background_x) % 8;
+		screen_y_index = *(viewport_registers_ptr->ly_coord);
 	}
 	if(fifo_flush.extra_dots != 0) {
 		fifo_dequeue(background_fifo_ptr);
@@ -179,8 +187,9 @@ void hblank_mode_behaviour() {
 		} else if(scanline_dot_counter == EARLY_END_OF_SCANLINE) {
 			scanline_dot_counter = 0;
 			*(viewport_registers_ptr->ly_coord)+=1;
+			screen_y_index = *(viewport_registers_ptr->ly_coord);
 			compare_lyc_to_ly();
-			if(*(viewport_registers_ptr->ly_coord) == LCD_SCREEN_HEIGHT) {
+			if(screen_y_index == LCD_SCREEN_HEIGHT) {
 				set_ppu_mode(VBLANK);
 			} else {
 				set_ppu_mode(OAM_SCAN);
@@ -193,8 +202,9 @@ void hblank_mode_behaviour() {
 	if(scanline_dot_counter >= END_OF_SCANLINE) {
 		scanline_dot_counter = 0;
 		*(viewport_registers_ptr->ly_coord)+=1;
+		screen_y_index = *(viewport_registers_ptr->ly_coord);
 		compare_lyc_to_ly();
-		if(*(viewport_registers_ptr->ly_coord) == LCD_SCREEN_HEIGHT) {
+		if(screen_y_index == LCD_SCREEN_HEIGHT) {
 			set_ppu_mode(VBLANK);
 		} else {
 			set_ppu_mode(OAM_SCAN);
@@ -209,8 +219,6 @@ void vblank_mode_behaviour() {
 		ppu_mode_changed = false;
 	}
 	if(*(viewport_registers_ptr->ly_coord) == RESET_LY_LINE) {
-		*(viewport_registers_ptr->ly_coord) = 0;
-		compare_lyc_to_ly();
 		ly_reset = true;
 	}
 	if(scanline_dot_counter >= END_OF_SCANLINE) {
@@ -219,6 +227,9 @@ void vblank_mode_behaviour() {
 			*(viewport_registers_ptr->ly_coord)+=1;
 			compare_lyc_to_ly();
 		} else {
+			*(viewport_registers_ptr->ly_coord) = 0;
+			compare_lyc_to_ly();
+			screen_y_index = *(viewport_registers_ptr->ly_coord);
 			render_frame();
 			set_ppu_mode(OAM_SCAN);
 		}
@@ -327,14 +338,63 @@ void ppu_fetch() {
 void render_pixel() {
 
 	// TODO: Currently, this doesn't actually render anything, it just dequeues the background FIFO and increments the pixel count.
-	while(background_fifo_ptr->count > 0) {
-		fifo_dequeue(background_fifo_ptr);
+	if(background_fifo_ptr->count > 0) {
+		if(first_fetch) {
+			if(scroll_x_discard_pixels > 0 && !window_enabled()) {
+				fifo_dequeue(background_fifo_ptr);
+				scroll_x_discard_pixels-=1;
+			} else if(scroll_x_discard_pixels == 0) {
+				first_fetch = false;
+			}
+		}
+
+		// TODO: I'm pretty sure I'm missing a step here - I need to cross reference the pixel value with what is contained in the palette register.
+
+		fifo_pixel next_bg_pixel = *fifo_dequeue(background_fifo_ptr);
+		const uint8_t pixel_value = next_bg_pixel.colour;
+		const uint8_t palette_pixel_value = current_background_palette[pixel_value];
+		screen_y_index = *(viewport_registers_ptr->ly_coord);
+		pixels_on_screen[screen_y_index][screen_x_index] = palette_pixel_value;
+		screen_x_index+=1;
 	}
 }
 
 void render_frame() {
 
 	// TODO: This is the function which will render the entire frame into the SDL context.
+
+	void* pixels = NULL;
+	uint8_t* base = NULL;
+	int pitch = 0;
+	int result = SDL_LockTexture(context->gcTexture, NULL, &pixels, &pitch);
+	SDL_SetRenderDrawColor(context->gcRenderer, green_blank_screen.r, green_blank_screen.g, green_blank_screen.b, green_blank_screen.a);
+	result = SDL_RenderClear(context->gcRenderer);
+	if (!ppu_enabled() || prefetch_delay)
+	{
+		SDL_RenderPresent(context->gcRenderer);
+		return;
+	}
+
+	for (uint16_t y = 0; y < LCD_SCREEN_HEIGHT; y++)
+	{
+		for (uint16_t x = 0; x < LCD_SCREEN_WIDTH; x++)
+		{
+			const uint8_t colour_index = pixels_on_screen[y][x];
+			const SDL_Color colour = green_colour_palette[colour_index];
+			base = ((uint8_t*)pixels) + (4 * ((y * LCD_SCREEN_WIDTH * SCALING_FACTOR) + x));
+			base[0] = colour.a;
+			base[1] = colour.b;
+			base[2] = colour.g;
+			base[3] = colour.r;
+		}
+	}
+
+	SDL_UnlockTexture(context->gcTexture);
+	SDL_FRect src_rect = { 0, 0, LCD_SCREEN_WIDTH, LCD_SCREEN_HEIGHT };
+	result = SDL_RenderTexture(context->gcRenderer, context->gcTexture, &src_rect, NULL);
+	SDL_RenderPresent(context->gcRenderer);
+
+	memset(pixels_on_screen, 0, sizeof(pixels_on_screen));
 
 }
 

@@ -14,9 +14,6 @@
 #ifndef MAX_OBJS_PER_SCANLINE
 #define MAX_OBJS_PER_SCANLINE 10
 #endif
-#ifndef MAX_TILES_PER_SCANLINE
-#define MAX_TILES_PER_SCANLINE 20
-#endif
 #ifndef OBJ_Y_OFFSET
 #define OBJ_Y_OFFSET 16
 #endif
