@@ -29,9 +29,6 @@ void advance_clock_timer(const uint8_t cycles) {
 	const uint16_t old_clock_value = sm83_system_clock;
 	for(uint8_t i = 0; i < cycles; i++) {
 		sm83_system_clock+=1;
-
-		// This may be an anti-pattern...I don't know where else to put it, currently...
-		execute_one_full_ppu_cycle();
 	}
 	*timer_div = sm83_system_clock >> 8;
 	if(tima_overflow) {
@@ -41,6 +38,11 @@ void advance_clock_timer(const uint8_t cycles) {
 	}
 	if(check_for_tima_increment(old_clock_value)) {
 		increment_tima();
+	}
+
+	for(uint8_t j = 0; j < cycles; j++) {
+		// This may be an anti-pattern...I don't know where else to put it, currently...
+		execute_one_full_ppu_cycle();
 	}
 }
 

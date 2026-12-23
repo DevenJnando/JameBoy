@@ -16,6 +16,7 @@ void halt() {
 	increment_clock_one_tick();
 	bool interrupt_pending = ((*interrupt_enable_register & *interrupt_flag_register) & 0x1F) != 0;
 	if(!master_interrupt && interrupt_pending) {
+		halt_bug_active = true;
 		return;
 	} else {
 		set_cpu_halt_flag(true);
@@ -369,9 +370,8 @@ void load_uint8_to_r(uint8_t* r) {
 void load_rr_to_r(uint8_t* r, uint16_t* rr) {
 	increment_clock_one_tick();
 
-	uint8_t value = address_bus_read(*rr);
-
 	increment_clock_one_tick();
+	uint8_t value = address_bus_read(*rr);
 	*r = value;
 
 	increment_pc();

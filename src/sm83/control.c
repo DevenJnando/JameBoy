@@ -28,7 +28,7 @@ void set_shutdown_signal(bool shutdown) {
 }
 
 bool init_core() {
-	const char* default_rom_path = "../roms/test_roms/cpu_instrs/individual/01-special.gb";
+	const char* default_rom_path = "../roms/Legend of Zelda, The - Link's Awakening (U) (V1.2) [!].gb";
 	cartridge_loaded = load_cartridge_data(default_rom_path);
 
 	if(!cartridge_loaded) {
@@ -39,12 +39,13 @@ bool init_core() {
 	if(!context) {
 		return false;
 	}
-	if(enable_logging){
-		debug_context = init_core_graphics_controller("JameBoy Debug", LCD_SCREEN_WIDTH * SCALING_FACTOR, LCD_SCREEN_HEIGHT * SCALING_FACTOR);
-		if(!debug_context) {
-			return false;
-		}
+
+#ifdef DEBUG_PPU
+	debug_context = init_core_graphics_controller("JameBoy Debug", 512, 512);
+	if(!debug_context) {
+		return false;
 	}
+#endif
 
 	sm83_reset();
 	init_timer();

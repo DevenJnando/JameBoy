@@ -2,6 +2,10 @@
 #include <stdbool.h>
 #include "../ppu/video_controller/graphics.h"
 
+#ifndef DEBUG_PPU
+#define DEBUG_PPU
+#endif
+
 extern uint32_t sm83_clock_counter;
 extern bool shutdown_signal;
 extern graphics_context* context;

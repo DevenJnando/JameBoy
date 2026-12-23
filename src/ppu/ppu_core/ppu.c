@@ -31,7 +31,10 @@ uint16_t fetch_counter = 0;
 fetcher_closure fetch_closure;
 bool prefetch_delay;
 bool first_fetch;
-bool ly_reset = false;
+
+#ifdef DEBUG_PPU
+uint8_t debug_pixel_buffer[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+#endif
 
 void init_ppu() {
 	if(!init_viewport_registers()) {
@@ -77,7 +80,6 @@ void execute_one_full_ppu_cycle() {
 		if(reset_scanlines) {
 
 			// Only triggers upon the LCD re-enabling. Resets the PPU to draw from the top of the screen from cycle 0.
-			
 			reset_ppu();
 		}
 		if(get_ppu_mode() == OAM_SCAN) {
@@ -190,7 +192,9 @@ void hblank_mode_behaviour() {
 			screen_y_index = *(viewport_registers_ptr->ly_coord);
 			compare_lyc_to_ly();
 			if(screen_y_index == LCD_SCREEN_HEIGHT) {
+				printf("VBLANK mode triggered \n");
 				set_ppu_mode(VBLANK);
+				set_vblank_flag();
 			} else {
 				set_ppu_mode(OAM_SCAN);
 			}
@@ -215,9 +219,11 @@ void hblank_mode_behaviour() {
 void vblank_mode_behaviour() {
 	// TODO
 	if(ppu_mode_changed) {
+		set_vblank_flag();
 		conditional_stat_interrupt();
 		ppu_mode_changed = false;
 	}
+	bool ly_reset = false;
 	if(*(viewport_registers_ptr->ly_coord) == RESET_LY_LINE) {
 		ly_reset = true;
 	}
@@ -231,6 +237,9 @@ void vblank_mode_behaviour() {
 			compare_lyc_to_ly();
 			screen_y_index = *(viewport_registers_ptr->ly_coord);
 			render_frame();
+#ifdef DEBUG_PPU
+			render_debug();
+#endif
 			set_ppu_mode(OAM_SCAN);
 		}
 	}
@@ -250,8 +259,9 @@ void ppu_fetch() {
 
 		} else {
 			uint16_t base_address = use_second_bg_map() ? ALT_TILE_INDEX_ADDRESS : DEFAULT_TILE_INDEX_ADDRESS;
-			uint8_t tile_x_coord = ((*(viewport_registers_ptr->background_x) >> 3) + fetch_x_index) & 0x1F; // Multiplies SCX by 8 (8 pixels per tile) + current fetch X coord.
-			uint8_t tile_y_coord = (*(viewport_registers_ptr->ly_coord) + *(viewport_registers_ptr->background_y)) & 0xFF;
+			uint16_t tile_x_coord = (*(viewport_registers_ptr->background_x) + fetch_x_index);
+			tile_x_coord = tile_x_coord >> 3; // Multiplies SCX by 8 (8 pixels per tile) + current fetch X coord.
+			uint16_t tile_y_coord = (*(viewport_registers_ptr->ly_coord) + *(viewport_registers_ptr->background_y)) & 0xFF;
 			tile_y_coord = (tile_y_coord >> 3) << 5; // In order to get the proper offset, the y coord needs divided by 8 and then the result needs multiplied by 32 (32 x 8 = 256 - the total length of ly memory).
 			uint16_t tile_address = (tile_x_coord + tile_y_coord) & 0x3FF;
 			uint16_t complete_tile_address = base_address + tile_address;
@@ -271,7 +281,7 @@ void ppu_fetch() {
 			printf("Window in step 2 and 3\n");
 
 		} else {
-			uint16_t scroll_y_offset = (*(viewport_registers_ptr->ly_coord) + *(viewport_registers_ptr->background_y) << 1) % 8; // This is necessary for when a pixel fetch happens during a background scroll.
+			uint16_t scroll_y_offset = (*(viewport_registers_ptr->ly_coord) + *(viewport_registers_ptr->background_y)) & 0x7; // This is necessary for when a pixel fetch happens during a background scroll.
 			scroll_y_offset = scroll_y_offset << 1;
 			uint16_t tilemap_address = tilemap_base_address + tile_index_16 + scroll_y_offset;
 			uint8_t tile_low_byte = address_bus_read(tilemap_address);
@@ -390,7 +400,7 @@ void render_frame() {
 	}
 
 	SDL_UnlockTexture(context->gcTexture);
-	SDL_FRect src_rect = { 0, 0, LCD_SCREEN_WIDTH, LCD_SCREEN_HEIGHT };
+	SDL_FRect src_rect = {0, 0, LCD_SCREEN_WIDTH, LCD_SCREEN_HEIGHT};
 	result = SDL_RenderTexture(context->gcRenderer, context->gcTexture, &src_rect, NULL);
 	SDL_RenderPresent(context->gcRenderer);
 
@@ -398,11 +408,67 @@ void render_frame() {
 
 }
 
+#ifdef DEBUG_PPU
+
+void render_debug() {
+	void* pixels = NULL;
+	int pitch = 0;
+
+	int result = SDL_LockTexture(debug_context->gcTexture, NULL, &pixels, &pitch);
+	result = SDL_RenderClear(debug_context->gcRenderer);
+
+	render_debug_vram_access(pixels, pitch);
+
+	SDL_UnlockTexture(debug_context->gcTexture);
+	SDL_FRect rect = { 0, 0, 512, 512};
+	SDL_RenderTexture(debug_context->gcRenderer, debug_context->gcTexture, &rect, &rect);
+
+	SDL_RenderPresent(debug_context->gcRenderer);
+}
+
+void render_debug_vram_access(void* pixels, int pitch) {
+	const uint8_t* tileset_data = memory_map + DEFAULT_TILEMAP_ADDRESS;
+	for(int id = 0; id < DEFAULT_TILEMAP_RANGE; id++) {
+		const uint16_t tile_x_coord = id % 16;
+		const uint16_t tile_y_coord = id >> 4;
+		const uint16_t tile_offset = id << 4;
+		for(uint8_t row = 0; row < 8; row++) {
+			const uint32_t screen_y_index = (tile_y_coord * 8) + row;
+			const uint16_t pixel_address = (row * 2) + tile_offset;
+			const uint8_t* pixel_data = tileset_data + pixel_address;
+			debug_pixel_buffer[0] = ((pixel_data[0] & 0b10000000) >> 7) | ((pixel_data[1] & 0b10000000) >> 6);
+			debug_pixel_buffer[1] = ((pixel_data[0] & 0b01000000) >> 6) | ((pixel_data[1] & 0b01000000) >> 5);
+			debug_pixel_buffer[2] = ((pixel_data[0] & 0b00100000) >> 5) | ((pixel_data[1] & 0b00100000) >> 4);
+			debug_pixel_buffer[3] = ((pixel_data[0] & 0b00010000) >> 4) | ((pixel_data[1] & 0b00010000) >> 3);
+			debug_pixel_buffer[4] = ((pixel_data[0] & 0b00001000) >> 3) | ((pixel_data[1] & 0b00001000) >> 2);
+			debug_pixel_buffer[5] = ((pixel_data[0] & 0b00000100) >> 2) | ((pixel_data[1] & 0b00000100) >> 1);
+			debug_pixel_buffer[6] = ((pixel_data[0] & 0b00000010) >> 1) |  (pixel_data[1] & 0b000000010);
+			debug_pixel_buffer[7] =  (pixel_data[0] & 0b00000001)		  | ((pixel_data[1] & 0b000000001) << 1);
+
+			for(uint8_t column = 0; column < 8; column++) {
+				uint32_t screen_x_index = (tile_x_coord * 8) + column + 256;
+				const SDL_Color colour = gray_colour_palette[debug_pixel_buffer[column]];
+				const uint32_t pixel_address = (4 * ((screen_y_index * 512) + screen_x_index));
+				uint8_t* base = ((uint8_t*)pixels) + pixel_address;
+				base[0] = colour.a;
+				base[1] = colour.b;
+				base[2] = colour.g;
+				base[3] = colour.r;
+			}
+		}
+	}
+}
+#endif
+
 void conditional_stat_interrupt() {
-	if(lyc_eq_ly() && lyc_eq_ly_select()
-		|| get_ppu_mode() == OAM_SCAN && mode_2_select()
-		|| get_ppu_mode() == VBLANK && mode_1_select()
-		|| get_ppu_mode() == HBLANK && mode_0_select()) {
+	//printf("Value of STAT register: %.2X \n", *(viewport_registers_ptr->lcd_status));
+	//printf("Value of LY: %d Value of LYC: %d\n", *(viewport_registers_ptr->ly_coord), *(viewport_registers_ptr->ly_compare));
+	//printf("LYC == LY condition status: %d \n", lyc_eq_ly_select());
+	//printf("Current PPU mode: %d Mode 2: %d Mode 1: %d Mode 0: %d \n", get_ppu_mode(), mode_2_select(), mode_1_select(), mode_0_select());
+	if((lyc_eq_ly() && lyc_eq_ly_select())
+		|| (get_ppu_mode() == OAM_SCAN && mode_2_select())
+		|| (get_ppu_mode() == VBLANK && mode_1_select())
+		|| (get_ppu_mode() == HBLANK && mode_0_select())) {
 		set_stat_flag();
 	}
 }

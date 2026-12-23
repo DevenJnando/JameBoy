@@ -88,56 +88,6 @@
 #define STAT_PPU_MODE_MASK 0b00000011
 #endif
 
-// LCD Control Masks
-#ifndef SET_CTRL_LCD_PPU_ENABLE_MASK
-#define SET_CTRL_LCD_PPU_ENABLE_MASK (1 << CTRL_LCD_PPU_ENABLE_POS)
-#endif
-#ifndef SET_CTRL_WIN_TILEMAP_MASK
-#define SET_CTRL_WIN_TILEMAP_MASK (1 << CTRL_WIN_TILEMAP_POS)
-#endif
-#ifndef SET_CTRL_WIN_ENABLE_MASK
-#define SET_CTRL_WIN_ENABLE_MASK (1 << CTRL_WIN_ENABLE_POS)
-#endif
-#ifndef SET_CTRL_BG_WIN_ADDR_MODE_MASK
-#define SET_CTRL_BG_WIN_ADDR_MODE_MASK (1 << CTRL_BG_WIN_ADDR_MODE_POS)
-#endif
-#ifndef SET_CTRL_BG_TILEMAP_AREA_MASK
-#define SET_CTRL_BG_TILEMAP_AREA_MASK (1 << CTRL_BG_TILEMAP_AREA_POS)
-#endif
-#ifndef SET_CTRL_OBJ_SIZE_MASK
-#define SET_CTRL_OBJ_SIZE_MASK (1 << CTRL_OBJ_SIZE_POS)
-#endif
-#ifndef SET_CTRL_OBJ_ENABLE_MASK
-#define SET_CTRL_OBJ_ENABLE_MASK (1 << CTRL_OBJ_ENABLE_POS)
-#endif
-#ifndef SET_CTRL_BG_WIN_PRIO_MASK
-#define SET_CTRL_BG_WIN_PRIO_MASK (1 << CTRL_BG_WIN_PRIO_POS)
-#endif
-#ifndef UNSET_CTRL_LCD_PPU_ENABLE_MASK
-#define UNSET_CTRL_LCD_PPU_ENABLE_MASK (0 << CTRL_LCD_PPU_ENABLE_POS)
-#endif
-#ifndef UNSET_CTRL_WIN_TILEMAP_MASK
-#define UNSET_CTRL_WIN_TILEMAP_MASK (0 << CTRL_WIN_TILEMAP_POS)
-#endif
-#ifndef UNSET_CTRL_WIN_ENABLE_MASK
-#define UNSET_CTRL_WIN_ENABLE_MASK (0 << CTRL_WIN_ENABLE_POS)
-#endif
-#ifndef UNSET_CTRL_BG_WIN_ADDR_MODE_MASK
-#define UNSET_CTRL_BG_WIN_ADDR_MODE_MASK (0 << CTRL_BG_WIN_ADDR_MODE_POS)
-#endif
-#ifndef UNSET_CTRL_BG_TILEMAP_AREA_MASK
-#define UNSET_CTRL_BG_TILEMAP_AREA_MASK (0 << CTRL_BG_TILEMAP_AREA_POS)
-#endif
-#ifndef UNSET_CTRL_OBJ_SIZE_MASK
-#define UNSET_CTRL_OBJ_SIZE_MASK (0 << CTRL_OBJ_SIZE_POS)
-#endif
-#ifndef UNSET_CTRL_OBJ_ENABLE_MASK
-#define UNSET_CTRL_OBJ_ENABLE_MASK (0 << CTRL_OBJ_ENABLE_POS)
-#endif
-#ifndef UNSET_CTRL_BG_WIN_PRIO_MASK
-#define UNSET_CTRL_BG_WIN_PRIO_MASK (0 << CTRL_BG_WIN_PRIO_POS)
-#endif
-
 // LCD Status Masks
 #ifndef SET_STAT_LYC_LY_SEL_MASK
 #define SET_STAT_LYC_LY_SEL_MASK (1 << STAT_LYC_LY_SEL_POS)
@@ -200,6 +150,10 @@ extern uint8_t current_obj_1_palette[4];
 
 extern const SDL_Color green_blank_screen;
 extern const SDL_Color green_colour_palette[4];
+extern const SDL_Color gray_colour_palette[4];
+extern const SDL_Color red_colour_palette[4];
+extern const SDL_Color blue_colour_palette[4];
+
 
 // Register init
 bool init_viewport_registers();
@@ -218,15 +172,6 @@ bool use_8_16_obj_size();
 bool objects_enabled();
 bool bg_win_priority();
 
-void enable_ppu(bool enable);
-void set_second_bg_win_map(bool second_map);
-void enable_window(bool enable);
-void set_bg_win_addr_mode(bool unsigned_addr_mode);
-void set_second_bg_map(bool second_map);
-void set_8_16_obj_size(bool obj_8_16);
-void enable_objects(bool enable);
-void set_bg_win_priority(bool priority); // This one enables/disables bg + win in DMG mode and sets priority in CGB mode
-
 // LY/LYC functions
 void compare_lyc_to_ly();
 
@@ -240,11 +185,6 @@ bool mode_0_select();
 bool lyc_eq_ly();
 uint8_t get_ppu_mode(); // Uses bits 0 and 1 of the status register to get mode 0, 1, 2 or 3 (00, 01, 10, 11)
 void set_ppu_mode(uint8_t mode); // Uses bits 0 and 1 of the status register to set mode 0, 1, 2 or 3 (00, 01, 10, 11)
-
-void select_lyc_eq_ly(bool sel);
-void select_mode_2(bool sel);
-void select_mode_1(bool sel);
-void select_mode_0(bool sel);
 
 // Palette functions
 void write_to_palette_register(uint16_t address);

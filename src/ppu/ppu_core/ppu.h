@@ -51,6 +51,9 @@
 #ifndef ALT_TILEMAP_ADDRESS
 #define ALT_TILEMAP_ADDRESS 0x8800
 #endif
+#ifndef DEFAULT_TILEMAP_RANGE
+#define DEFAULT_TILEMAP_RANGE 384
+#endif
 
 typedef enum {
 	HBLANK,
@@ -88,3 +91,6 @@ void ppu_fetch();
 void render_pixel();
 fifo_pixel extract_pixel_from_tile(bool type, uint8_t position);
 void render_frame();
+
+void render_debug();
+void render_debug_vram_access(void* pixels, int pitch);

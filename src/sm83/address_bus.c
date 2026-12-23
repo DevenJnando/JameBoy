@@ -24,8 +24,10 @@ uint8_t address_bus_read(uint16_t address) {
 	}
 	if(address >= 0x8000 && address <= 0x9FFF) {
 		if(get_ppu_mode() == PIXEL_TRANSFER) {
+			//printf("Reading during mode 3...\n");
 			return 0xFF; // VRAM is inaccessible to reads during mode 3. All reads return 0xFF.
 		}
+		//printf("Tile map data at address %.4X: %.2X\n", address, memory_map[address]);
 		return memory_map[address]; // VRAM (in CGB mode, this is switchable)
 	}
 	if(address >= 0xA000 && address <= 0xBFFF) {
@@ -51,6 +53,12 @@ uint8_t address_bus_read(uint16_t address) {
 		write_to_logger("Attempted to read from prohibited address: %.4X \n", 1, address);
 	}
 	if(address >= 0xFF00 && address <= 0xFF7F) {
+		if(address == 0xFF00) {
+			return 0xFF; // Joypad register - MUST return 0xFF until logic is implemented. Causes tetris to soft reset forever otherwise.
+		}
+		if(address == 0xFF4D) {
+			return 0xFF; // IMPORTANT! This is an undocumented register for DMG and has to return 0xFF for now. Will update when CGB functionality is implemented.
+		}
 		return memory_map[address]; // I/O registers
 	}
 	if(address >= 0xFF80 && address <= 0xFFFE) {
@@ -67,8 +75,10 @@ void address_bus_write(uint16_t address, uint8_t value) {
 	}
 	if(address >= 0x8000 && address <= 0x9FFF) {
 		if(get_ppu_mode() == PIXEL_TRANSFER) {
+			//printf("Cannot access...\n");
 			return; // VRAM is inaccessible to writes during mode 3. All writes result in no action.
 		}
+		//printf("Writing...\n");
 		memory_map[address] = value; // VRAM
 	}
 	if(address >= 0xA000 && address <= 0xBFFF) {
@@ -132,7 +142,7 @@ void address_bus_write(uint16_t address, uint8_t value) {
 			printf("%c", c);
 			memory_map[0xFF02] = 0x0;
 		}
-		else{
+		else {
 			memory_map[address] = value;
 		}
 	}

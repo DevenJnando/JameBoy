@@ -1,4 +1,5 @@
 #include "structs.h"
+#include <stdio.h>
 
 void init_queue(fifo_queue* queue) {
 	queue->tail = 0;
@@ -65,7 +66,7 @@ void clear_fetcher_queue(fetcher_queue* queue) {
 }
 
 oam_struct oam_builder(uint16_t* oam_index_ptr, uint8_t data_bus[]) {
-	oam_struct oam_entry;
+	oam_struct oam_entry = {0};
 	if(*oam_index_ptr >= 0xFE00 && *oam_index_ptr <= 0xFE9C) {
 		oam_entry.object_y = data_bus[*oam_index_ptr];
 		*oam_index_ptr+=1;
@@ -74,6 +75,7 @@ oam_struct oam_builder(uint16_t* oam_index_ptr, uint8_t data_bus[]) {
 		oam_entry.tile_index = data_bus[*oam_index_ptr];
 		*oam_index_ptr+=1;
 		oam_entry.object_attributes = data_bus[*oam_index_ptr];
+		*oam_index_ptr+=1;
 	}
 	return oam_entry;
 }

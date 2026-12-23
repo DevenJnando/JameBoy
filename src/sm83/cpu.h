@@ -5,6 +5,7 @@
 #include "instr.h"
 
 extern bool cpu_halted;
+extern bool halt_bug_active;
 extern bool has_cb_prefix;
 
 const sm83_instruction* sm83_fetch_cycle();

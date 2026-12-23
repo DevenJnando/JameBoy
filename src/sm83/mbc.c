@@ -192,9 +192,7 @@ void rom_only_writes(uint8_t data_bus[], uint16_t address, uint8_t value) {
 	}
 	if(address >= 0xA000 && address <= 0xBFFF) {
 		if(ram_enabled && hardware_details.ram) {
-			const uint32_t ram_bank_offset = current_ram_bank_number * RAM_BANK_CAPACITY;
-			address = (address - RAM_ADDRESS_DEFAULT_OFFSET) + ram_bank_offset;
-			data_bus[address] = value;
+			data_bus[address - 0xA000] = value;
 		} else {
 			write_to_logger("Attempted to write to external RAM address (%.4X) value %.2X when RAM is disabled \n", 2, address, value);
 		}

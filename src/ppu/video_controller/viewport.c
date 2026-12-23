@@ -15,11 +15,31 @@ uint8_t current_obj_0_palette[4] = {0, 1, 2, 3};
 uint8_t current_obj_1_palette[4] = {0, 1, 2, 3};
 
 const SDL_Color green_blank_screen = {215, 255, 60, 255};
+
 const SDL_Color green_colour_palette[4] = { // R, G, B, A
 	{190, 210, 70, 255}, // WHITE
 	{125, 140, 45, 255}, // LIGHT GRAY
 	{78, 85, 29, 255}, // DARK GRAY
 	{50, 55, 20, 255}, // BLACK
+};
+
+const SDL_Color gray_colour_palette[4] = {
+	{200, 200, 200, 255},
+	{145, 145, 145, 255},
+	{82, 82, 82, 255},
+	{44, 44, 44, 255},
+};
+const SDL_Color red_colour_palette[4] = {
+	{200, 90, 90, 255},
+	{145, 80, 0, 255},
+	{82, 40, 0, 255},
+	{44, 0, 0, 255},
+};
+const SDL_Color blue_colour_palette[4] = {
+	{90, 90, 200, 255},
+	{0, 80, 145, 255},
+	{0, 40, 82, 255},
+	{0, 0, 44, 255},
 };
 
 
@@ -61,16 +81,9 @@ bool init_viewport_registers() {
 
 void update_lcd_control_register(uint8_t value) {
 	bool ppu_enabled_old = ppu_enabled();
-	enable_ppu(IS_BIT_SET(value, CTRL_LCD_PPU_ENABLE_POS));
-	set_second_bg_win_map(IS_BIT_SET(value, CTRL_WIN_TILEMAP_POS));
-	enable_window(IS_BIT_SET(value, CTRL_WIN_ENABLE_POS));
-	set_bg_win_addr_mode(IS_BIT_SET(value, CTRL_BG_WIN_ADDR_MODE_POS));
-	set_second_bg_map(IS_BIT_SET(value, CTRL_BG_TILEMAP_AREA_POS));
-	set_8_16_obj_size(IS_BIT_SET(value, CTRL_OBJ_SIZE_POS));
-	enable_objects(IS_BIT_SET(value, CTRL_OBJ_ENABLE_POS));
-	set_bg_win_priority(IS_BIT_SET(value, CTRL_BG_WIN_PRIO_POS));
+	bool ppu_enabled_current = value & 0x80;
+	*(viewport_registers_ptr->lcd_control) = value;
 
-	bool ppu_enabled_current = ppu_enabled();
 	if(ppu_enabled_old != ppu_enabled_current) {
 		reset_scanlines = true; // Very important check if the LCD was disabled and is now enabled, the scanlines must subsequently update from the top of the screen.
 	}
@@ -87,8 +100,8 @@ bool use_second_bg_win_map() {
 }
 
 bool window_enabled() {
-	bool is_enabled = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_WIN_ENABLE_POS);
-	return is_enabled;
+	bool is_win_enabled = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_WIN_ENABLE_POS);
+	return is_win_enabled;
 }
 
 bool bg_win_unsigned_addr_mode() {
@@ -107,77 +120,13 @@ bool use_8_16_obj_size() {
 }
 
 bool objects_enabled() {
-	bool is_enabled = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_OBJ_ENABLE_POS);IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_OBJ_ENABLE_POS);
-	return is_enabled;
+	bool is_obj_enabled = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_OBJ_ENABLE_POS);
+	return is_obj_enabled;
 }
 
 bool bg_win_priority() {
 	bool has_priority = IS_BIT_SET(*(viewport_registers_ptr->lcd_control), CTRL_BG_WIN_PRIO_POS);
 	return has_priority;
-}
-
-void enable_ppu(bool enable) {
-	if(enable) {
-		*(viewport_registers_ptr->lcd_control) = SET_BIT(*(viewport_registers_ptr->lcd_control), SET_CTRL_LCD_PPU_ENABLE_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_control) = UNSET_BIT(*(viewport_registers_ptr->lcd_control), UNSET_CTRL_LCD_PPU_ENABLE_MASK);
-	}
-}
-
-void set_second_bg_win_map(bool second_map) {
-	if(second_map) {
-		*(viewport_registers_ptr->lcd_control) = SET_BIT(*(viewport_registers_ptr->lcd_control), SET_CTRL_WIN_TILEMAP_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_control) = UNSET_BIT(*(viewport_registers_ptr->lcd_control), UNSET_CTRL_WIN_TILEMAP_MASK);
-	}
-}
-
-void enable_window(bool enable) {
-	if(enable) {
-		*(viewport_registers_ptr->lcd_control) = SET_BIT(*(viewport_registers_ptr->lcd_control), SET_CTRL_WIN_ENABLE_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_control) = UNSET_BIT(*(viewport_registers_ptr->lcd_control), UNSET_CTRL_WIN_ENABLE_MASK);
-	}
-}
-
-void set_bg_win_addr_mode(bool unsigned_addr_mode) {
-	if(unsigned_addr_mode) {
-		*(viewport_registers_ptr->lcd_control) = SET_BIT(*(viewport_registers_ptr->lcd_control), SET_CTRL_BG_WIN_ADDR_MODE_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_control) = UNSET_BIT(*(viewport_registers_ptr->lcd_control), UNSET_CTRL_BG_WIN_ADDR_MODE_MASK);
-	}
-}
-
-void set_second_bg_map(bool second_map) {
-	if(second_map) {
-		*(viewport_registers_ptr->lcd_control) = SET_BIT(*(viewport_registers_ptr->lcd_control), SET_CTRL_BG_TILEMAP_AREA_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_control) = UNSET_BIT(*(viewport_registers_ptr->lcd_control), UNSET_CTRL_BG_TILEMAP_AREA_MASK);
-	}
-}
-
-void set_8_16_obj_size(bool obj_8_16) {
-	if(obj_8_16) {
-		*(viewport_registers_ptr->lcd_control) = SET_BIT(*(viewport_registers_ptr->lcd_control), SET_CTRL_OBJ_SIZE_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_control) = UNSET_BIT(*(viewport_registers_ptr->lcd_control), UNSET_CTRL_OBJ_SIZE_MASK);
-	}
-}
-
-void enable_objects(bool enable) {
-	if(enable) {
-		*(viewport_registers_ptr->lcd_control) = SET_BIT(*(viewport_registers_ptr->lcd_control), SET_CTRL_OBJ_ENABLE_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_control) = UNSET_BIT(*(viewport_registers_ptr->lcd_control), UNSET_CTRL_OBJ_ENABLE_MASK);
-	}
-}
-
-void set_bg_win_priority(bool priority) {
-	if(priority) {
-		*(viewport_registers_ptr->lcd_control) = SET_BIT(*(viewport_registers_ptr->lcd_control), SET_CTRL_BG_WIN_PRIO_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_control) = UNSET_BIT(*(viewport_registers_ptr->lcd_control), UNSET_CTRL_BG_WIN_PRIO_MASK);
-	}
 }
 
 void compare_lyc_to_ly() {
@@ -194,10 +143,7 @@ void compare_lyc_to_ly() {
 }
 
 void update_lcd_status_register(uint8_t value) {
-	select_lyc_eq_ly(IS_BIT_SET(value, STAT_LYC_LY_SEL_POS));
-	select_mode_2(IS_BIT_SET(value, STAT_MODE_2_SEL_POS));
-	select_mode_1(IS_BIT_SET(value, STAT_MODE_1_SEL_POS));
-	select_mode_0(IS_BIT_SET(value, STAT_MODE_0_SEL_POS));
+	*(viewport_registers_ptr->lcd_status) = value;
 }
 
 bool lyc_eq_ly_select() {
@@ -237,38 +183,6 @@ void set_ppu_mode(uint8_t mode) {
 		if(new_mode != old_mode) {
 			ppu_mode_changed = true;
 		}
-	}
-}
-
-void select_lyc_eq_ly(bool sel) {
-	if(sel) {
-		*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), SET_STAT_LYC_LY_SEL_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_status) = UNSET_BIT(*(viewport_registers_ptr->lcd_status), UNSET_STAT_LYC_LY_SEL_MASK);
-	}
-}
-
-void select_mode_2(bool sel) {
-	if(sel) {
-		*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), SET_STAT_MODE_2_SEL_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_status) = UNSET_BIT(*(viewport_registers_ptr->lcd_status), UNSET_STAT_MODE_2_SEL_MASK);
-	}
-}
-
-void select_mode_1(bool sel) {
-	if(sel) {
-		*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), SET_STAT_MODE_1_SEL_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_status) = UNSET_BIT(*(viewport_registers_ptr->lcd_status), UNSET_STAT_MODE_1_SEL_MASK);
-	}
-}
-
-void select_mode_0(bool sel) {
-	if(sel) {
-		*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), SET_STAT_MODE_0_SEL_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_status) = UNSET_BIT(*(viewport_registers_ptr->lcd_status), UNSET_STAT_MODE_0_SEL_MASK);
 	}
 }
 

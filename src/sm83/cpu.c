@@ -4,6 +4,7 @@
 #include "../logger/logger.h"
 
 bool cpu_halted = false;
+bool halt_bug_active = false;
 bool has_cb_prefix = false;
 registers_struct registers;
 
@@ -35,6 +36,10 @@ void set_cb_prefix(bool has_prefix) {
 
 const sm83_instruction* sm83_fetch_cycle() {
 	uint8_t opcode = address_bus_read(registers.PC);
+	if(halt_bug_active) {
+		increment_pc();
+		halt_bug_active = false;
+	}
 	if(opcode_has_cb_prefix()) {
 		const sm83_instruction* cb_instruction_ptr = &cb_instruction_set[opcode];
 		return cb_instruction_ptr;

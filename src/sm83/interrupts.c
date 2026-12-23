@@ -95,7 +95,7 @@ void unset_joypad_flag() {
 */
 
 bool handle_interrupts() {
-	if(((*interrupt_enable_register & *interrupt_flag_register) & 0x1F)!= 0) {
+	if(((*interrupt_enable_register & *interrupt_flag_register) & 0x1F) != 0) {
 		if(is_cpu_halted()) {
 			increment_clock_one_tick();
 			set_cpu_halt_flag(false);
