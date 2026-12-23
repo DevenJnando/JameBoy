@@ -2,7 +2,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #ifndef MAX_FIFO_LENGTH
-#define MAX_FIFO_LENGTH 16
+#define MAX_FIFO_LENGTH 8
 #endif
 #ifndef MAX_FETCHER_LENGTH
 #define MAX_FETCHER_LENGTH 8

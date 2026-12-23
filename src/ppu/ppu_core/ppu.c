@@ -192,7 +192,6 @@ void hblank_mode_behaviour() {
 			screen_y_index = *(viewport_registers_ptr->ly_coord);
 			compare_lyc_to_ly();
 			if(screen_y_index == LCD_SCREEN_HEIGHT) {
-				printf("VBLANK mode triggered \n");
 				set_ppu_mode(VBLANK);
 				set_vblank_flag();
 			} else {
@@ -258,21 +257,19 @@ void ppu_fetch() {
 			printf("Window in step 1\n");
 
 		} else {
-			uint16_t base_address = use_second_bg_map() ? ALT_TILE_INDEX_ADDRESS : DEFAULT_TILE_INDEX_ADDRESS;
-			uint16_t tile_x_coord = (*(viewport_registers_ptr->background_x) + fetch_x_index);
-			tile_x_coord = tile_x_coord >> 3; // Multiplies SCX by 8 (8 pixels per tile) + current fetch X coord.
+			uint8_t* tile_map_data = memory_map + (use_second_bg_map() ? ALT_TILE_INDEX_ADDRESS : DEFAULT_TILE_INDEX_ADDRESS);
+			uint16_t tile_x_coord = ((*(viewport_registers_ptr->background_x) >> 3) + fetch_x_index) & 0x1F; // Divides the background x coord by 8 (8 pixels per tile) and adds the internal fetcher x coord.
 			uint16_t tile_y_coord = (*(viewport_registers_ptr->ly_coord) + *(viewport_registers_ptr->background_y)) & 0xFF;
 			tile_y_coord = (tile_y_coord >> 3) << 5; // In order to get the proper offset, the y coord needs divided by 8 and then the result needs multiplied by 32 (32 x 8 = 256 - the total length of ly memory).
 			uint16_t tile_address = (tile_x_coord + tile_y_coord) & 0x3FF;
-			uint16_t complete_tile_address = base_address + tile_address;
-			uint8_t tile_index = address_bus_read(complete_tile_address);
+			uint8_t tile_index = tile_map_data[tile_address];
 			set_tile_index(&fetch_closure, tile_index);
 		}
 	}
 	if(fetch_counter == 4) {
 		// Step two and three: get the tile's least and most significant bytes
 
-		uint16_t tilemap_base_address = bg_win_unsigned_addr_mode() ? DEFAULT_TILEMAP_ADDRESS : ALT_TILEMAP_ADDRESS;
+		uint8_t* background_data = memory_map + (bg_win_unsigned_addr_mode() ? DEFAULT_TILEMAP_ADDRESS : ALT_TILEMAP_ADDRESS);
 		int32_t offset_tile_index = bg_win_unsigned_addr_mode() ? fetch_closure.tile_index : (int8_t)fetch_closure.tile_index;
 		int32_t tile_index_16 = offset_tile_index << 4;
 		if(window_enabled()) {
@@ -281,11 +278,11 @@ void ppu_fetch() {
 			printf("Window in step 2 and 3\n");
 
 		} else {
-			uint16_t scroll_y_offset = (*(viewport_registers_ptr->ly_coord) + *(viewport_registers_ptr->background_y)) & 0x7; // This is necessary for when a pixel fetch happens during a background scroll.
+			uint16_t scroll_y_offset = (*(viewport_registers_ptr->ly_coord) + *(viewport_registers_ptr->background_y)) % 8; // This is necessary for when a pixel fetch happens during a background scroll.
 			scroll_y_offset = scroll_y_offset << 1;
-			uint16_t tilemap_address = tilemap_base_address + tile_index_16 + scroll_y_offset;
-			uint8_t tile_low_byte = address_bus_read(tilemap_address);
-			uint8_t tile_high_byte = address_bus_read(tilemap_address + 1);
+			uint16_t tilemap_address = tile_index_16 + scroll_y_offset;
+			uint8_t tile_low_byte = background_data[tilemap_address];
+			uint8_t tile_high_byte = background_data[tilemap_address + 1];
 			set_tile_low_byte(&fetch_closure, tile_low_byte);
 			set_tile_high_byte(&fetch_closure, tile_high_byte);
 		}
@@ -303,14 +300,20 @@ void ppu_fetch() {
 		// Step five: Push the row of pixels to the appropriate FIFO queue
 
 		if(background_fifo_ptr->count == 0) {
+			//printf("Begin enqueueing for tile at X %d Y %d \n", fetch_x_index, *(viewport_registers_ptr->ly_coord));
 			for(int i = 0; i < 8; i++) {
 
 				// The pixels are always added to the FIFO queue most-significant byte first for background tiles
 
 				fifo_pixel bg_pixel;
-				uint8_t high_pixel = (uint8_t)IS_BIT_SET(fetch_closure.high_byte, (7 - i));
-				uint8_t low_pixel = (uint8_t)IS_BIT_SET(fetch_closure.low_byte, (7 - i));
+				bool high_pixel = (uint8_t)IS_BIT_SET(fetch_closure.high_byte, (7 - i));
+				bool low_pixel = (uint8_t)IS_BIT_SET(fetch_closure.low_byte, (7 - i));
 				uint8_t pixel_colour = ((low_pixel << 1) | high_pixel) & 0x03;
+				//printf("high pixel full value: %.2X \n", fetch_closure.high_byte);
+				//printf("low pixel full value: %.2X \n", fetch_closure.low_byte);
+				//printf("high pixel is set: %d \n", high_pixel);
+				//printf("low pixel is set: %d \n", low_pixel);
+				//printf("pixel colour: %d \n", pixel_colour);
 				switch(pixel_colour) {
 					case 0:
 						bg_pixel.colour = WHITE;
@@ -358,10 +361,9 @@ void render_pixel() {
 			}
 		}
 
-		// TODO: I'm pretty sure I'm missing a step here - I need to cross reference the pixel value with what is contained in the palette register.
-
 		fifo_pixel next_bg_pixel = *fifo_dequeue(background_fifo_ptr);
 		const uint8_t pixel_value = next_bg_pixel.colour;
+		//printf("Pixel value at %d X %d Y: %.2X \n", screen_x_index, screen_y_index, pixel_value);
 		const uint8_t palette_pixel_value = current_background_palette[pixel_value];
 		screen_y_index = *(viewport_registers_ptr->ly_coord);
 		pixels_on_screen[screen_y_index][screen_x_index] = palette_pixel_value;
