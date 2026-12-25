@@ -9,6 +9,7 @@ viewport_registers* viewport_registers_ptr;
 viewport_registers vp_registers = {NULL};
 bool reset_scanlines = false;
 bool ppu_mode_changed = false;
+bool first_frame_post_reset = false;
 
 uint8_t current_background_palette[4] = {0, 1, 2, 3};
 uint8_t current_obj_0_palette[4] = {0, 1, 2, 3};
@@ -82,10 +83,17 @@ bool init_viewport_registers() {
 void update_lcd_control_register(uint8_t value) {
 	bool ppu_enabled_old = ppu_enabled();
 	bool ppu_enabled_current = value & 0x80;
-	*(viewport_registers_ptr->lcd_control) = value;
+	*(viewport_registers_ptr->lcd_control) = value & 0xFF;
 
 	if(ppu_enabled_old != ppu_enabled_current) {
+		set_ppu_mode(0); // Doubles as setting the display as off and resetting to HBLANK
 		reset_scanlines = true; // Very important check if the LCD was disabled and is now enabled, the scanlines must subsequently update from the top of the screen.
+		if(ppu_enabled_current) {
+			first_frame_post_reset = true;
+		} else {
+			*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), 0, 0);
+			*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), 0, 1);
+		}
 	}
 }
 
@@ -130,20 +138,23 @@ bool bg_win_priority() {
 }
 
 void compare_lyc_to_ly() {
-	uint8_t ly_value = *(viewport_registers_ptr->ly_coord);
-	uint8_t lyc_value = *(viewport_registers_ptr->ly_compare);
-	if(ly_value == lyc_value) {
-		*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), SET_STAT_LYC_LY_EQ_MASK);
-	} else {
-		*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), UNSET_STAT_LYC_LY_EQ_MASK);
-	}
-	if(ppu_enabled() && lyc_eq_ly_select() && lyc_eq_ly()) {
-		set_stat_flag();
+	if(ppu_enabled()) {
+		uint8_t ly_value = *(viewport_registers_ptr->ly_coord);
+		uint8_t lyc_value = *(viewport_registers_ptr->ly_compare);
+		if(ly_value == lyc_value) {
+			*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), 1, STAT_LYC_LY_EQ_POS);
+		} else {
+			*(viewport_registers_ptr->lcd_status) = SET_BIT(*(viewport_registers_ptr->lcd_status), 0, STAT_LYC_LY_EQ_POS);
+		}
+		if(lyc_eq_ly_select() && lyc_eq_ly()) {
+			set_stat_flag();
+		}
 	}
 }
 
 void update_lcd_status_register(uint8_t value) {
-	*(viewport_registers_ptr->lcd_status) = value;
+	uint8_t stored_value = *(viewport_registers_ptr->lcd_status);
+	*(viewport_registers_ptr->lcd_status) = (stored_value & STAT_READ_ONLY_POSITIONS) | (value & STAT_READ_WRITE_POSITIONS); // Ensures only the read/write positions are overwritten
 }
 
 bool lyc_eq_ly_select() {
@@ -178,7 +189,7 @@ uint8_t get_ppu_mode() {
 void set_ppu_mode(uint8_t mode) {
 	if(mode >= 0 || mode <= 3) {
 		uint8_t old_mode = get_ppu_mode();
-		*(viewport_registers_ptr->lcd_status) = (*(viewport_registers_ptr->lcd_status) & ~0x03) | (mode & 0x03);
+		*(viewport_registers_ptr->lcd_status) = (*(viewport_registers_ptr->lcd_status) & ~STAT_PPU_MODE_MASK) | (mode & STAT_PPU_MODE_MASK);
 		uint8_t new_mode = get_ppu_mode();
 		if(new_mode != old_mode) {
 			ppu_mode_changed = true;
@@ -187,7 +198,7 @@ void set_ppu_mode(uint8_t mode) {
 }
 
 void write_to_palette_register(uint16_t address) {
-	uint8_t palette_value = address_bus_read(address);
+	uint8_t palette_value = memory_map[address];
 	switch(address) {
 		case BACKGROUND_PALETTE_ADDRESS:
 			set_palette(palette_value, current_background_palette);

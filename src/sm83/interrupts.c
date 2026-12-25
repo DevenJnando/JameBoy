@@ -35,11 +35,11 @@ void set_interrupt_flag(uint8_t value_to_write) {
 */
 
 void set_vblank_flag() {
-	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, SET_VBLANK_FLAG_MASK);
+	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, 1, VBLANK_POSITION);
 }
 
 void unset_vblank_flag() {
-	*interrupt_flag_register = UNSET_BIT(*interrupt_flag_register, UNSET_VBLANK_FLAG_MASK);
+	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, 0, VBLANK_POSITION);
 }
 
 /*
@@ -47,11 +47,11 @@ void unset_vblank_flag() {
 */
 
 void set_stat_flag() {
-	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, SET_STAT_FLAG_MASK);
+	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, 1, STAT_POSITION);
 }
 
 void unset_stat_flag() {
-	*interrupt_flag_register = UNSET_BIT(*interrupt_flag_register, UNSET_STAT_FLAG_MASK);
+	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, 0, STAT_POSITION);
 }
 
 /*
@@ -59,11 +59,11 @@ void unset_stat_flag() {
 */
 
 void set_timer_flag() {
-	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, SET_TIMER_FLAG_MASK);
+	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, 1, TIMER_POSITION);
 }
 
 void unset_timer_flag() {
-	*interrupt_flag_register = UNSET_BIT(*interrupt_flag_register, UNSET_TIMER_FLAG_MASK);
+	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, 0, TIMER_POSITION);
 }
 
 /*
@@ -71,11 +71,11 @@ void unset_timer_flag() {
 */
 
 void set_serial_flag() {
-	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, SET_SERIAL_FLAG_MASK);
+	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, 1, SERIAL_POSITION);
 }
 
 void unset_serial_flag() {
-	*interrupt_flag_register = UNSET_BIT(*interrupt_flag_register, UNSET_SERIAL_FLAG_MASK);
+	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, 0, SERIAL_POSITION);
 }
 
 /*
@@ -83,11 +83,11 @@ void unset_serial_flag() {
 */
 
 void set_joypad_flag() {
-	*interrupt_flag_register = SET_BIT(*interrupt_enable_register, SET_JOYPAD_FLAG_MASK);
+	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, 1, JOYPAD_POSITION);
 }
 
 void unset_joypad_flag() {
-	*interrupt_flag_register = UNSET_BIT(*interrupt_enable_register, UNSET_JOYPAD_FLAG_MASK);
+	*interrupt_flag_register = SET_BIT(*interrupt_flag_register, 0, JOYPAD_POSITION);
 }
 
 /*
@@ -99,7 +99,6 @@ bool handle_interrupts() {
 		if(is_cpu_halted()) {
 			increment_clock_one_tick();
 			set_cpu_halt_flag(false);
-			return false;
 		}
 		if(master_interrupt) {
 			bool vblank_enabled = IS_BIT_SET(*interrupt_enable_register, VBLANK_POSITION);

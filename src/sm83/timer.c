@@ -30,6 +30,10 @@ void advance_clock_timer(const uint8_t cycles) {
 	for(uint8_t i = 0; i < cycles; i++) {
 		sm83_system_clock+=1;
 	}
+	for(uint8_t j = 0; j < cycles; j++) {
+		// This may be an anti-pattern...I don't know where else to put it, currently...
+		execute_one_full_ppu_cycle();
+	}
 	*timer_div = sm83_system_clock >> 8;
 	if(tima_overflow) {
 		*timer_tima = *timer_tma;
@@ -38,11 +42,6 @@ void advance_clock_timer(const uint8_t cycles) {
 	}
 	if(check_for_tima_increment(old_clock_value)) {
 		increment_tima();
-	}
-
-	for(uint8_t j = 0; j < cycles; j++) {
-		// This may be an anti-pattern...I don't know where else to put it, currently...
-		execute_one_full_ppu_cycle();
 	}
 }
 
@@ -101,34 +100,6 @@ void increment_tima() {
 		*timer_tima+=1;
 	} else {
 		*timer_tima+=1;
-	}
-}
-
-void toggle_tac(bool enable) {
-	if(enable) {
-		*timer_tac = SET_BIT(*timer_tac, TAC_MODE_ENABLE_MASK);
-	} else {
-		*timer_tac = SET_BIT(*timer_tac, TAC_MODE_DISABLE_MASK);
-	}
-}
-
-void set_tima_clock_frequency(const uint8_t clock_select) {
-	switch(clock_select) {
-		case 0:
-			*timer_tac = SET_BIT(*timer_tac, TAC_CLOCK_MODE_0_MASK);
-			break;
-		case 1:
-			*timer_tac = SET_BIT(*timer_tac, TAC_CLOCK_MODE_1_MASK);
-			break;
-		case 2:
-			*timer_tac = SET_BIT(*timer_tac, TAC_CLOCK_MODE_2_MASK);
-			break;
-		case 3:
-			*timer_tac = SET_BIT(*timer_tac, TAC_CLOCK_MODE_3_MASK);
-			break;
-		default:
-			printf("Invalid tac bit (%d) selected. Available bits are 0-3. \n", clock_select);
-			exit(1);
 	}
 }
 

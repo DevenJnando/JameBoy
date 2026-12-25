@@ -28,7 +28,7 @@ void set_shutdown_signal(bool shutdown) {
 }
 
 bool init_core() {
-	const char* default_rom_path = "../roms/Tetris (World) (Rev 1).gb";
+	const char* default_rom_path = "../roms/Dr. Mario (World).gb";
 	cartridge_loaded = load_cartridge_data(default_rom_path);
 
 	if(!cartridge_loaded) {

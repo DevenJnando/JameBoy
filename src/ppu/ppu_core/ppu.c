@@ -65,7 +65,6 @@ void reset_ppu() {
 	scanline_dot_counter = 0;
 	ppu_clock_cycle_counter = 0;
 	*(viewport_registers_ptr->ly_coord) = 0;
-	set_ppu_mode(HBLANK);
 	prefetch_delay = true;
 	first_fetch = true;
 	reset_scanlines = false;
@@ -86,17 +85,17 @@ void execute_one_full_ppu_cycle() {
 
 			// Search for objects to be drawn on screen
 
+			oam_mode_behaviour();
 			if(scanline_dot_counter == END_OF_OAM_SEARCH) {
 				set_ppu_mode(PIXEL_TRANSFER);
 			}
-			oam_mode_behaviour();
 		}
 		if(get_ppu_mode() == PIXEL_TRANSFER) {
 
 			// Sending individual pixels to screen for rendering
 
 			pixel_transfer_mode_behaviour();
-			if(screen_x_index == LCD_SCREEN_WIDTH) {
+			if(fetch_x_index == END_OF_PIXEL_FETCHING) {
 				fetch_counter = 0;
 				screen_x_index = 0;
 				fetch_x_index = 0;
@@ -170,7 +169,7 @@ void hblank_mode_behaviour() {
 		conditional_stat_interrupt();
 		ppu_mode_changed = false;
 	}
-	if(prefetch_delay && *(viewport_registers_ptr->ly_coord) == 0) {
+	if(first_frame_post_reset && *(viewport_registers_ptr->ly_coord) == 0) {
 
 		/* 
 			In an ideal world, this block REALLY shouldn't trigger. 
@@ -193,7 +192,6 @@ void hblank_mode_behaviour() {
 			compare_lyc_to_ly();
 			if(screen_y_index == LCD_SCREEN_HEIGHT) {
 				set_ppu_mode(VBLANK);
-				set_vblank_flag();
 			} else {
 				set_ppu_mode(OAM_SCAN);
 			}
@@ -218,8 +216,8 @@ void hblank_mode_behaviour() {
 void vblank_mode_behaviour() {
 	// TODO
 	if(ppu_mode_changed) {
-		set_vblank_flag();
 		conditional_stat_interrupt();
+		set_vblank_flag();
 		ppu_mode_changed = false;
 	}
 	bool ly_reset = false;
@@ -239,7 +237,9 @@ void vblank_mode_behaviour() {
 #ifdef DEBUG_PPU
 			render_debug();
 #endif
+			first_frame_post_reset = false;
 			set_ppu_mode(OAM_SCAN);
+			ppu_clock_cycle_counter = 0;
 		}
 	}
 }
@@ -249,45 +249,48 @@ void ppu_fetch() {
 	// TODO: For all steps, object pixels need their behaviour implemented properly
 
 	if(fetch_counter == 2) {
+
 		// Step one: get the tile's index
 
+		uint8_t* tile_map_data = memory_map + (use_second_bg_map() ? ALT_TILE_INDEX_ADDRESS : DEFAULT_TILE_INDEX_ADDRESS);
+		uint16_t tile_x_coord;
+		uint16_t tile_y_coord;
 		if(window_enabled()) {
-
-			// TODO: Define window tile fetch logic
-			printf("Window in step 1\n");
+			tile_x_coord = *(viewport_registers_ptr->window_x);
+			tile_y_coord = *(viewport_registers_ptr->window_y);
+			tile_y_coord = (tile_y_coord >> 3) << 5;
 
 		} else {
-			uint8_t* tile_map_data = memory_map + (use_second_bg_map() ? ALT_TILE_INDEX_ADDRESS : DEFAULT_TILE_INDEX_ADDRESS);
-			uint16_t tile_x_coord = ((*(viewport_registers_ptr->background_x) >> 3) + fetch_x_index) & 0x1F; // Divides the background x coord by 8 (8 pixels per tile) and adds the internal fetcher x coord.
-			uint16_t tile_y_coord = (*(viewport_registers_ptr->ly_coord) + *(viewport_registers_ptr->background_y)) & 0xFF;
+			tile_x_coord = ((*(viewport_registers_ptr->background_x) >> 3) + fetch_x_index) & 0x1F; // Divides the background x coord by 8 (8 pixels per tile) and adds the internal fetcher x coord.
+			tile_y_coord = (*(viewport_registers_ptr->ly_coord) + *(viewport_registers_ptr->background_y)) & 0xFF;
 			tile_y_coord = (tile_y_coord >> 3) << 5; // In order to get the proper offset, the y coord needs divided by 8 and then the result needs multiplied by 32 (32 x 8 = 256 - the total length of ly memory).
-			uint16_t tile_address = (tile_x_coord + tile_y_coord) & 0x3FF;
-			uint8_t tile_index = tile_map_data[tile_address];
-			set_tile_index(&fetch_closure, tile_index);
 		}
+		uint16_t tile_address = (tile_x_coord + tile_y_coord) & 0x3FF;
+		uint8_t tile_index = tile_map_data[tile_address];
+		set_tile_index(&fetch_closure, tile_index);
 	}
 	if(fetch_counter == 4) {
+
 		// Step two and three: get the tile's least and most significant bytes
 
 		uint8_t* background_data = memory_map + (bg_win_unsigned_addr_mode() ? DEFAULT_TILEMAP_ADDRESS : ALT_TILEMAP_ADDRESS);
-		int32_t offset_tile_index = bg_win_unsigned_addr_mode() ? fetch_closure.tile_index : (int8_t)fetch_closure.tile_index;
-		int32_t tile_index_16 = offset_tile_index << 4;
+		uint16_t tile_index_offset = bg_win_unsigned_addr_mode() ? fetch_closure.tile_index : ((fetch_closure.tile_index + UNSIGNED_CONVERSION)) & 0xFF;
+		uint16_t tile_index_16 = tile_index_offset << 4;
+		uint16_t y_offset;
 		if(window_enabled()) {
-
-			// TODO: Define window tile data logic
-			printf("Window in step 2 and 3\n");
-
+			y_offset = *(viewport_registers_ptr->window_y) % 8;
 		} else {
-			uint16_t scroll_y_offset = (*(viewport_registers_ptr->ly_coord) + *(viewport_registers_ptr->background_y)) % 8; // This is necessary for when a pixel fetch happens during a background scroll.
-			scroll_y_offset = scroll_y_offset << 1;
-			uint16_t tilemap_address = tile_index_16 + scroll_y_offset;
-			uint8_t tile_low_byte = background_data[tilemap_address];
-			uint8_t tile_high_byte = background_data[tilemap_address + 1];
-			set_tile_low_byte(&fetch_closure, tile_low_byte);
-			set_tile_high_byte(&fetch_closure, tile_high_byte);
+			y_offset = (*(viewport_registers_ptr->ly_coord) + *(viewport_registers_ptr->background_y)) % 8; // This is necessary for when a pixel fetch happens during a background scroll.
 		}
+		y_offset = y_offset << 1;
+		uint16_t tilemap_address = tile_index_16 + y_offset;
+		uint8_t tile_low_byte = background_data[tilemap_address];
+		uint8_t tile_high_byte = background_data[tilemap_address + 1];
+		set_tile_low_byte(&fetch_closure, tile_low_byte);
+		set_tile_high_byte(&fetch_closure, tile_high_byte);
 	}
 	if(fetch_counter >= 6 && fetch_counter < 8) {
+
 		// Step four: Pause between fetches
 
 		if(prefetch_delay) {
@@ -297,10 +300,10 @@ void ppu_fetch() {
 		return;
 	}
 	if(fetch_counter >= 8) {
+
 		// Step five: Push the row of pixels to the appropriate FIFO queue
 
 		if(background_fifo_ptr->count == 0) {
-			//printf("Begin enqueueing for tile at X %d Y %d \n", fetch_x_index, *(viewport_registers_ptr->ly_coord));
 			for(int i = 0; i < 8; i++) {
 
 				// The pixels are always added to the FIFO queue most-significant byte first for background tiles
@@ -333,14 +336,6 @@ void ppu_fetch() {
 				}
 				fifo_enqueue(background_fifo_ptr, bg_pixel);
 			}
-			/*
-			write_to_logger("Pushed to background FIFO successfully! \n", 0);
-			write_to_logger("Current state of background FIFO: \n", 0);
-			for(int i = 0; i < background_fifo_ptr->count; i++) {
-				fifo_pixel cur_pixel = background_fifo_ptr->pixel_queue[i];
-				write_to_logger("Colour at position %d: %d \n", 2, i, cur_pixel.colour);
-			}
-			*/
 			fetch_counter = 0; // Resets on successful push to FIFO
 			fetch_x_index+=1;
 			return;
@@ -350,8 +345,8 @@ void ppu_fetch() {
 
 void render_pixel() {
 
-	// TODO: Currently, this doesn't actually render anything, it just dequeues the background FIFO and increments the pixel count.
-	if(background_fifo_ptr->count > 0) {
+	// TODO: Window and Object FIFOs to take care of
+	while(background_fifo_ptr->count > 0) {
 		if(first_fetch) {
 			if(scroll_x_discard_pixels > 0 && !window_enabled()) {
 				fifo_dequeue(background_fifo_ptr);
@@ -360,14 +355,14 @@ void render_pixel() {
 				first_fetch = false;
 			}
 		}
-
-		fifo_pixel next_bg_pixel = *fifo_dequeue(background_fifo_ptr);
-		const uint8_t pixel_value = next_bg_pixel.colour;
-		//printf("Pixel value at %d X %d Y: %.2X \n", screen_x_index, screen_y_index, pixel_value);
-		const uint8_t palette_pixel_value = current_background_palette[pixel_value];
-		screen_y_index = *(viewport_registers_ptr->ly_coord);
-		pixels_on_screen[screen_y_index][screen_x_index] = palette_pixel_value;
-		screen_x_index+=1;
+		if(background_fifo_ptr->count > 0) {
+			fifo_pixel next_bg_pixel = *fifo_dequeue(background_fifo_ptr);
+			const uint8_t pixel_value = next_bg_pixel.colour;
+			const uint8_t palette_pixel_value = current_background_palette[pixel_value];
+			screen_y_index = *(viewport_registers_ptr->ly_coord);
+			pixels_on_screen[screen_y_index][screen_x_index] = palette_pixel_value;
+			screen_x_index+=1;
+		}
 	}
 }
 
@@ -381,16 +376,13 @@ void render_frame() {
 	int result = SDL_LockTexture(context->gcTexture, NULL, &pixels, &pitch);
 	SDL_SetRenderDrawColor(context->gcRenderer, green_blank_screen.r, green_blank_screen.g, green_blank_screen.b, green_blank_screen.a);
 	result = SDL_RenderClear(context->gcRenderer);
-	if (!ppu_enabled() || prefetch_delay)
-	{
+	if (!ppu_enabled() || first_frame_post_reset) {
 		SDL_RenderPresent(context->gcRenderer);
 		return;
 	}
 
-	for (uint16_t y = 0; y < LCD_SCREEN_HEIGHT; y++)
-	{
-		for (uint16_t x = 0; x < LCD_SCREEN_WIDTH; x++)
-		{
+	for (uint16_t y = 0; y < LCD_SCREEN_HEIGHT; y++) {
+		for (uint16_t x = 0; x < LCD_SCREEN_WIDTH; x++) {
 			const uint8_t colour_index = pixels_on_screen[y][x];
 			const SDL_Color colour = green_colour_palette[colour_index];
 			base = ((uint8_t*)pixels) + (4 * ((y * LCD_SCREEN_WIDTH * SCALING_FACTOR) + x));
@@ -429,7 +421,7 @@ void render_debug() {
 }
 
 void render_debug_vram_access(void* pixels, int pitch) {
-	const uint8_t* tileset_data = memory_map + DEFAULT_TILEMAP_ADDRESS;
+	const uint8_t* tileset_data = bg_win_unsigned_addr_mode() ? memory_map + DEFAULT_TILEMAP_ADDRESS : memory_map + ALT_TILEMAP_ADDRESS;
 	for(int id = 0; id < DEFAULT_TILEMAP_RANGE; id++) {
 		const uint16_t tile_x_coord = id % 16;
 		const uint16_t tile_y_coord = id >> 4;

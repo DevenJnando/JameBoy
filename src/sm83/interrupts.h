@@ -35,42 +35,6 @@
 #define JOYPAD_POSITION 4
 #endif
 
-// Flags
-#ifndef SET_VBLANK_FLAG_MASK
-#define SET_VBLANK_FLAG_MASK (1 << VBLANK_POSITION)
-#endif
-#ifndef UNSET_VBLANK_FLAG_MASK
-#define UNSET_VBLANK_FLAG_MASK (0 << VBLANK_POSITION)
-#endif
-
-#ifndef SET_STAT_FLAG_MASK
-#define SET_STAT_FLAG_MASK (1 << STAT_POSITION)
-#endif
-#ifndef UNSET_STAT_FLAG_MASK
-#define UNSET_STAT_FLAG_MASK (0 << STAT_POSITION)
-#endif
-
-#ifndef SET_TIMER_FLAG_MASK
-#define SET_TIMER_FLAG_MASK (1 << TIMER_POSITION)
-#endif
-#ifndef UNSET_TIMER_FLAG_MASK
-#define UNSET_TIMER_FLAG_MASK (0 << TIMER_POSITION)
-#endif
-
-#ifndef SET_SERIAL_FLAG_MASK
-#define SET_SERIAL_FLAG_MASK (1 << SERIAL_POSITION)
-#endif
-#ifndef UNSET_SERIAL_FLAG_MASK
-#define UNSET_SERIAL_FLAG_MASK (0 << SERIAL_POSITION)
-#endif
-
-#ifndef SET_JOYPAD_FLAG_MASK
-#define SET_JOYPAD_FLAG_MASK (1 << JOYPAD_POSITION)
-#endif
-#ifndef UNSET_JOYPAD_FLAG_MASK
-#define UNSET_JOYPAD_FLAG_MASK (0 << JOYPAD_POSITION)
-#endif
-
 extern bool master_interrupt;
 extern uint8_t* interrupt_enable_register;
 extern uint8_t* interrupt_flag_register;

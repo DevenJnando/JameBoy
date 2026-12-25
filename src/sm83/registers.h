@@ -13,31 +13,6 @@
 #ifndef CARRY_FLAG
 #define CARRY_FLAG 4
 #endif
-// Masks
-#ifndef SET_ZERO_FLAG_MASK
-#define SET_ZERO_FLAG_MASK (1 << ZERO_FLAG)
-#endif
-#ifndef UNSET_ZERO_FLAG_MASK
-#define UNSET_ZERO_FLAG_MASK ~(1 << ZERO_FLAG)
-#endif
-#ifndef SET_SUB_FLAG_MASK
-#define SET_SUB_FLAG_MASK (1 << SUB_FLAG)
-#endif
-#ifndef UNSET_SUB_FLAG_MASK
-#define UNSET_SUB_FLAG_MASK ~(1 << SUB_FLAG)
-#endif
-#ifndef SET_HALF_CARRY_FLAG_MASK
-#define SET_HALF_CARRY_FLAG_MASK (1 << HALF_CARRY_FLAG)
-#endif
-#ifndef UNSET_HALF_CARRY_FLAG_MASK
-#define UNSET_HALF_CARRY_FLAG_MASK ~(1 << HALF_CARRY_FLAG)
-#endif
-#ifndef SET_CARRY_FLAG_MASK
-#define SET_CARRY_FLAG_MASK (1 << CARRY_FLAG)
-#endif
-#ifndef UNSET_CARRY_FLAG_MASK
-#define UNSET_CARRY_FLAG_MASK ~(1 << CARRY_FLAG)
-#endif
 
 typedef struct {
 	uint16_t PC; // program counter

@@ -1136,9 +1136,9 @@ void rotate_A_left() {
 	uint8_t old_value = registers.A;
 	registers.A = (registers.A << 1);
 	if(get_carry_flag()){
-		registers.A = SET_BIT(registers.A, (1 << 0));
+		registers.A = SET_BIT(registers.A, 1, 0);
 	} else {
-		registers.A = UNSET_BIT(registers.A, ~(1 << 0));
+		registers.A = SET_BIT(registers.A, 0, 0);
 	}
 
 	set_half_carry_flag(false);
@@ -1155,9 +1155,9 @@ void rotate_A_right() {
 	uint8_t old_value = registers.A;
 	registers.A = (registers.A >> 1);
 	if(get_carry_flag()){
-		registers.A = SET_BIT(registers.A, (1 << 7));
+		registers.A = SET_BIT(registers.A, 1, 7);
 	} else {
-		registers.A = UNSET_BIT(registers.A, ~(1 << 7));
+		registers.A = SET_BIT(registers.A, 0, 7);
 	}
 
 	set_half_carry_flag(false);

@@ -1,20 +1,5 @@
 #include <stdint.h>
 
-// Flags
-#ifndef SET_BIT_0
-#define SET_BIT_0 (1 << 0)
-#endif
-#ifndef UNSET_BIT_0
-#define UNSET_BIT_0 ~(1 << 0)
-#endif
-
-#ifndef SET_BIT_7
-#define SET_BIT_7 (1 << 7)
-#endif
-#ifndef UNSET_BIT_7
-#define UNSET_BIT_7 ~(1 << 7)
-#endif
-
 /*
 	Rotation instructions
 */

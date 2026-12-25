@@ -80,45 +80,21 @@
 #define STAT_MODE_0_SEL_POS 3
 #endif
 #ifndef STAT_LYC_LY_EQ_POS
-#define STAT_LYC_LY_EQ_POS 2
+#define STAT_LYC_LY_EQ_POS 2 // Read-only position
 #endif
 
 // PPU Status Mask
 #ifndef STAT_PPU_MODE_MASK
-#define STAT_PPU_MODE_MASK 0b00000011
+#define STAT_PPU_MODE_MASK 0x03 // Read-only positions
 #endif
 
-// LCD Status Masks
-#ifndef SET_STAT_LYC_LY_SEL_MASK
-#define SET_STAT_LYC_LY_SEL_MASK (1 << STAT_LYC_LY_SEL_POS)
+// LCD Status Read/Write + Read-only masks
+#ifndef STAT_READ_WRITE_POSITIONS
+#define STAT_READ_WRITE_POSITIONS 0x78
 #endif
-#ifndef SET_STAT_MODE_2_SEL_MASK
-#define SET_STAT_MODE_2_SEL_MASK (1 << STAT_MODE_2_SEL_POS)
-#endif
-#ifndef SET_STAT_MODE_1_SEL_MASK
-#define SET_STAT_MODE_1_SEL_MASK (1 << STAT_MODE_1_SEL_POS)
-#endif
-#ifndef SET_STAT_MODE_0_SEL_MASK
-#define SET_STAT_MODE_0_SEL_MASK (1 << STAT_MODE_0_SEL_POS)
-#endif
-#ifndef SET_STAT_LYC_LY_EQ_MASK
-#define SET_STAT_LYC_LY_EQ_MASK (1 << STAT_LYC_LY_EQ_POS)
-#endif
-#ifndef UNSET_STAT_LYC_LY_SEL_MASK
-#define UNSET_STAT_LYC_LY_SEL_MASK (0 << STAT_LYC_LY_SEL_POS)
-#endif
-#ifndef UNSET_STAT_MODE_2_SEL_MASK
-#define UNSET_STAT_MODE_2_SEL_MASK (0 << STAT_MODE_2_SEL_POS)
-#endif
-#ifndef UNSET_STAT_MODE_1_SEL_MASK
-#define UNSET_STAT_MODE_1_SEL_MASK (0 << STAT_MODE_1_SEL_POS)
-#endif
-#ifndef UNSET_STAT_MODE_0_SEL_MASK
-#define UNSET_STAT_MODE_0_SEL_MASK (0 << STAT_MODE_0_SEL_POS)
-#endif
-#ifndef UNSET_STAT_LYC_LY_EQ_MASK
-#define UNSET_STAT_LYC_LY_EQ_MASK (0 << STAT_LYC_LY_EQ_POS)
-#endif
+#ifndef STAT_READ_ONLY_POSITIONS
+#define STAT_READ_ONLY_POSITIONS 0x87
+#endif 
 
 typedef struct {
 	uint8_t* window_y;
@@ -143,6 +119,7 @@ typedef struct {
 extern viewport_registers* viewport_registers_ptr;
 extern bool reset_scanlines;
 extern bool ppu_mode_changed;
+extern bool first_frame_post_reset;
 
 extern uint8_t current_background_palette[4];
 extern uint8_t current_obj_0_palette[4];
