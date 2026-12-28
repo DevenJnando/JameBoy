@@ -2,11 +2,17 @@
 #include <stdbool.h>
 #include <stddef.h>
 #ifndef MAX_FIFO_LENGTH
-#define MAX_FIFO_LENGTH 8
+#define MAX_FIFO_LENGTH 16
 #endif
 #ifndef MAX_FETCHER_LENGTH
 #define MAX_FETCHER_LENGTH 8
 #endif
+
+typedef enum {
+	BACKGROUND,
+	WINDOW,
+	SPRITE
+} pixel_type;
 
 typedef enum {
 	WHITE,
@@ -20,6 +26,8 @@ typedef struct {
 	uint8_t object_x;
 	uint8_t tile_index;
 	uint8_t object_attributes;
+	bool rendered;
+	bool drawn;
 } oam_struct;
 
 typedef struct {
@@ -28,9 +36,9 @@ typedef struct {
 
 typedef struct {
 	colour_value colour;
-	bool using_default_palette;
+	bool using_alt_palette;
 	//uint16_t sprite_priority; doesn't exist in DMG mode. Will implement later
-	bool background_priority;
+	bool is_hidden;
 } fifo_pixel;
 
 typedef struct {
@@ -48,6 +56,10 @@ typedef struct {
 	uint8_t low_byte;
 	uint8_t high_byte;
 } fetcher_closure;
+
+typedef struct {
+	int obj_index;
+} obj_index_closure;
 
 void init_queue(fifo_queue* queue);
 bool fifo_enqueue(fifo_queue* queue, fifo_pixel pixel);
@@ -67,4 +79,6 @@ void set_tile_low_byte(fetcher_closure* closure, uint8_t low_byte);
 void set_tile_high_byte(fetcher_closure* closure, uint8_t high_byte);
 void clear_fetcher_closure(fetcher_closure* closure);
 
-oam_struct oam_builder(uint16_t* oam_index_ptr, uint8_t data_bus[]);
+void set_obj_index(obj_index_closure* closure, int obj_index);
+
+oam_struct oam_builder(uint8_t* oam_index, uint8_t data_bus[]);

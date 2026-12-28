@@ -198,23 +198,22 @@ void set_ppu_mode(uint8_t mode) {
 }
 
 void write_to_palette_register(uint16_t address) {
-	uint8_t palette_value = memory_map[address];
 	switch(address) {
 		case BACKGROUND_PALETTE_ADDRESS:
-			set_palette(palette_value, current_background_palette);
+			set_palette(*(viewport_registers_ptr->background_palette), current_background_palette);
 			break;
 		case OBJECT_PALETTE_0_ADDRESS:
-			set_palette(palette_value, current_obj_0_palette);
+			set_palette(*(viewport_registers_ptr->object_palette_0), current_obj_0_palette);
 			break;
 		case OBJECT_PALETTE_1_ADDRESS:
-			set_palette(palette_value, current_obj_1_palette);
+			set_palette(*(viewport_registers_ptr->object_palette_1), current_obj_1_palette);
 			break;
 	}
 }
 
 void set_palette(uint8_t value, uint8_t* palette) {
-	palette[0] = (value & 0b00000011);
-	palette[1] = (value & 0b00001100) >> 2;
-	palette[2] = (value & 0b00110000) >> 4;
-	palette[3] = (value & 0b11000000) >> 6;
+	palette[0] = (value) & 0x03;
+	palette[1] = (value >> 2) & 0x03;
+	palette[2] = (value >> 4) & 0x03;
+	palette[3] = (value >> 6) & 0x03;
 }

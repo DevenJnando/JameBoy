@@ -1,5 +1,6 @@
 #include <string.h>
 #include "ppu.h"
+#include "dma_module.h"
 #include "../video_controller/viewport.h"
 #include "../../utils/common.h"
 #include "../../sm83/interrupts.h"
@@ -12,11 +13,14 @@ fifo_queue object_fifo;
 fifo_queue* background_fifo_ptr = &background_fifo;
 fifo_queue* object_fifo_ptr = &object_fifo;
 
+fifo_queue scx_wrap_fifo;
+fifo_queue* scx_wrap_fifo_ptr = &scx_wrap_fifo;
+
 extra_dot_closure fifo_flush;
 extra_dot_closure x_offset;
 
 oam_struct obj_buffer[MAX_OBJS_PER_SCANLINE];
-uint16_t oam_index = OAM_START_ADDRESS;
+uint8_t oam_index = 0;
 uint8_t obj_buffer_count = 0;
 
 uint8_t pixels_on_screen[LCD_SCREEN_HEIGHT][LCD_SCREEN_WIDTH];
@@ -26,11 +30,25 @@ uint8_t screen_y_index = 0;
 uint16_t scanline_dot_counter = 0;
 uint32_t ppu_clock_cycle_counter = 0;
 
+uint8_t obj_x_index = 0;
+
 uint8_t fetch_x_index = 0;
 uint16_t fetch_counter = 0;
+
+uint8_t current_obj_index = 0;
+obj_index_closure obj_idx_closure;
+
+uint16_t obj_fetch_counter = 0;
 fetcher_closure fetch_closure;
+fetcher_closure obj_closure;
+
 bool prefetch_delay;
 bool first_fetch;
+bool fetching_object;
+bool pushing_object;
+bool obj_x_0_penalty_applied;
+
+uint16_t mode_3_cycles = 0;
 
 #ifdef DEBUG_PPU
 uint8_t debug_pixel_buffer[8] = {0, 0, 0, 0, 0, 0, 0, 0};
@@ -59,6 +77,9 @@ void init_ppu() {
 	}
 	memset(pixels_on_screen, 0, sizeof(pixels_on_screen));
 	prefetch_delay = true;
+	fetching_object = false;
+	pushing_object = false;
+	obj_x_0_penalty_applied = false;
 }
 
 void reset_ppu() {
@@ -68,7 +89,11 @@ void reset_ppu() {
 	prefetch_delay = true;
 	first_fetch = true;
 	reset_scanlines = false;
+	fetching_object = false;
+	pushing_object = false;
+	obj_x_0_penalty_applied = false;
 	fetch_counter = 0;
+	obj_fetch_counter = 0;
 	fetch_x_index = 0;
 	screen_x_index = 0;
 	screen_y_index = 0;
@@ -87,6 +112,8 @@ void execute_one_full_ppu_cycle() {
 
 			oam_mode_behaviour();
 			if(scanline_dot_counter == END_OF_OAM_SEARCH) {
+				oam_index = 0;
+				//printf("Found %d objects \n", obj_buffer_count);
 				set_ppu_mode(PIXEL_TRANSFER);
 			}
 		}
@@ -96,10 +123,14 @@ void execute_one_full_ppu_cycle() {
 
 			pixel_transfer_mode_behaviour();
 			if(fetch_x_index == END_OF_PIXEL_FETCHING) {
+				//printf("Finished drawing in %d cycles LY position %d \n", mode_3_cycles, *(viewport_registers_ptr->ly_coord));
+				mode_3_cycles = 0;
 				fetch_counter = 0;
 				screen_x_index = 0;
 				fetch_x_index = 0;
 				set_ppu_mode(HBLANK);
+			} else {
+				mode_3_cycles+=1;
 			}
 		}
 		if(get_ppu_mode() == HBLANK) {
@@ -124,8 +155,8 @@ void oam_mode_behaviour() {
 		conditional_stat_interrupt();
 		ppu_mode_changed = false;
 	}
-	if(scanline_dot_counter % 2 != 0 && 
-	   obj_buffer_count != MAX_OBJS_PER_SCANLINE) {
+	if(scanline_dot_counter % 2 != 0 || 
+	   obj_buffer_count == MAX_OBJS_PER_SCANLINE) {
 		uint8_t current_y_pos = *(viewport_registers_ptr->ly_coord) + OBJ_Y_OFFSET;
 		uint8_t sprite_height = use_8_16_obj_size() ? OBJ_16_HEIGHT : OBJ_8_HEIGHT;
 		oam_struct sprite_data = oam_builder(&oam_index, memory_map);
@@ -135,11 +166,12 @@ void oam_mode_behaviour() {
 			obj_buffer_count+=1;
 		}
 	}
+	
 }
 
 void pixel_transfer_mode_behaviour() {
 
-	// TODO: Pop from the FIFO and render to the screen.
+	// TODO: Handle sprite logic.
 
 	if(ppu_mode_changed) {
 		conditional_stat_interrupt();
@@ -157,31 +189,27 @@ void pixel_transfer_mode_behaviour() {
 		extra_dot_countdown(&fifo_flush);
 		return;
 	}
-	ppu_fetch();
-	fetch_counter+=1;
+	if(!fetching_object) {
+		ppu_fetch();
+		fetch_counter+=1;
+	} else {
+		obj_fetch();
+		obj_fetch_counter+=1;
+	}
 
 	render_pixel();
 }
 
 void hblank_mode_behaviour() {
-	// TODO
 	if(ppu_mode_changed) {
 		conditional_stat_interrupt();
+		memset(obj_buffer, 0, sizeof(obj_buffer));
+		obj_buffer_count = 0;
 		ppu_mode_changed = false;
 	}
 	if(first_frame_post_reset && *(viewport_registers_ptr->ly_coord) == 0) {
 
-		/* 
-			In an ideal world, this block REALLY shouldn't trigger. 
-			On real hardware, disabling and re-enabling the screen mid-frame can permanently damge the screen
-			(if done during VBLANK) and can cause weird graphical glitches for a few frames after the fact.
-
-			That being said, it technically can be done, therefore the appropriate behaviour should be emulated.
-			When the PPU is re-enabled mid-frame, the HBLANK period shortens by 1 full machine cycle.
-
-			If a re-enable occurs during OAM sprite searching, the remainder of sprite searches are cancelled and
-			the PPU begins drawing the first scanline on the 80th cycle. 
-		*/
+		// Consider this the "degenerate" HBLANK case. It occurs when the screen is re-enabled after being disabled.
 
 		if(scanline_dot_counter == END_OF_OAM_SEARCH) {
 			set_ppu_mode(PIXEL_TRANSFER);
@@ -214,7 +242,6 @@ void hblank_mode_behaviour() {
 }
 
 void vblank_mode_behaviour() {
-	// TODO
 	if(ppu_mode_changed) {
 		conditional_stat_interrupt();
 		set_vblank_flag();
@@ -244,6 +271,110 @@ void vblank_mode_behaviour() {
 	}
 }
 
+int get_obj_index() {
+	if(obj_buffer_count != 0) {
+		for(int i = 0; i < obj_buffer_count; i++) {
+			oam_struct obj_data = obj_buffer[i];
+			if(!obj_data.rendered) {
+				if(obj_data.object_x == 0) {
+					return MAX_OBJS_PER_SCANLINE + 1;
+				}
+				if(obj_data.object_x <= ((fetch_x_index << 3) + OBJ_X_OFFSET) && obj_data.object_x > ((fetch_x_index << 3))) {
+					return i;
+				}
+			}
+		}
+	}
+	return -1;
+}
+
+void obj_fetch() {
+	//printf("Object fetch step: %d \n", obj_fetch_counter);
+	//printf("Found object at index %d \n", current_obj_index);
+	if(current_obj_index != MAX_OBJS_PER_SCANLINE + 1) {
+		oam_struct obj_data = obj_buffer[current_obj_index];
+		//printf("Sprite X position: %d \n", obj_data.object_x);
+		//printf("Sprite Y position: %d \n", obj_data.object_y);
+		if(objects_enabled()) {
+			if(obj_fetch_counter == 2) {
+
+				// Step one: get the sprite index
+				uint8_t obj_index = obj_data.tile_index;
+				set_tile_index(&obj_closure, obj_index);
+			}
+			if(obj_fetch_counter == 4) {
+
+				// Step two and three: get the sprite's least and most significant bytes
+
+				bool is_flipped_y = IS_BIT_SET(obj_data.object_attributes, 6);
+				uint8_t flip_offset = use_8_16_obj_size() ? 30 : 14;
+				uint8_t* sprite_data = memory_map + DEFAULT_TILEMAP_ADDRESS;
+				uint16_t tile_index = obj_closure.tile_index;
+				uint16_t tile_index_16 = (tile_index << 4);
+				uint16_t y_offset = (*(viewport_registers_ptr->ly_coord) - (obj_data.object_y - OBJ_16_HEIGHT) << 1);
+				uint16_t tile_offset = is_flipped_y ? flip_offset - y_offset : y_offset;
+				uint16_t tile_address = tile_index_16 + tile_offset;
+				uint8_t tile_low_byte = sprite_data[tile_address];
+				uint8_t tile_high_byte = sprite_data[tile_address + 1];
+				set_tile_low_byte(&obj_closure, tile_low_byte);
+				set_tile_high_byte(&obj_closure, tile_high_byte);
+			}
+			if(obj_fetch_counter == 6) {
+
+				// Step four: Push to the object FIFO
+				if(object_fifo_ptr->count == 0) {
+					bool using_obj_palette_1 = IS_BIT_SET(obj_data.object_attributes, 4);
+					bool is_flipped_x = IS_BIT_SET(obj_data.object_attributes, 5);
+					bool is_hidden = IS_BIT_SET(obj_data.object_attributes, 7);
+					for(int i = 0; i < 8; i++) {
+						fifo_pixel obj_pixel;
+						bool high_pixel = is_flipped_x ? (uint8_t)IS_BIT_SET(obj_closure.high_byte, i) : (uint8_t)IS_BIT_SET(obj_closure.high_byte, (7 - i));
+						bool low_pixel = is_flipped_x ? (uint8_t)IS_BIT_SET(obj_closure.low_byte, i) : (uint8_t)IS_BIT_SET(obj_closure.low_byte, (7 - i));
+						uint8_t pixel_colour = ((high_pixel << 1) | low_pixel) & 0x03;
+						switch(pixel_colour) {
+							case 0:
+								obj_pixel.colour = WHITE;
+								break;
+							case 1:
+								obj_pixel.colour = LIGHT_GRAY;
+								break;
+							case 2:
+								obj_pixel.colour = DARK_GRAY;
+								break;
+							case 3:
+								obj_pixel.colour = BLACK;
+								break;
+							default:
+								write_to_logger("Obtained pixel colour not within bounds of 0-3... \n", 0);
+								break;
+						}
+						obj_pixel.using_alt_palette = using_obj_palette_1;
+						obj_pixel.is_hidden = is_hidden;
+						fifo_enqueue(object_fifo_ptr, obj_pixel);
+					}
+					obj_x_index = obj_data.object_x - 8;
+					obj_fetch_counter = 0;
+					obj_data.rendered = true;
+					obj_buffer[current_obj_index] = obj_data;
+					fetching_object = false;
+					pushing_object = true;
+				}
+			}
+		} else {
+			obj_fetch_counter = 0;
+			fetching_object = false;
+			pushing_object = false;
+		}
+	} else {
+		if(obj_fetch_counter == 11) {
+			obj_fetch_counter = 0;
+			fetching_object = false;
+			pushing_object = false;
+			obj_x_0_penalty_applied = true;
+		}
+	}
+}
+
 void ppu_fetch() {
 
 	// TODO: For all steps, object pixels need their behaviour implemented properly
@@ -251,6 +382,9 @@ void ppu_fetch() {
 	if(fetch_counter == 2) {
 
 		// Step one: get the tile's index
+
+		int obj_index = get_obj_index();
+		set_obj_index(&obj_idx_closure, obj_index);
 
 		uint8_t* tile_map_data = memory_map + (use_second_bg_map() ? ALT_TILE_INDEX_ADDRESS : DEFAULT_TILE_INDEX_ADDRESS);
 		uint16_t tile_x_coord;
@@ -289,13 +423,21 @@ void ppu_fetch() {
 		set_tile_low_byte(&fetch_closure, tile_low_byte);
 		set_tile_high_byte(&fetch_closure, tile_high_byte);
 	}
-	if(fetch_counter >= 6 && fetch_counter < 8) {
+	if(fetch_counter == 6) {
 
 		// Step four: Pause between fetches
 
 		if(prefetch_delay) {
 			fetch_counter = 0; // Dummy fetch which discards the initial 8 pixels
 			prefetch_delay = false;
+			return;
+		}
+		if(obj_idx_closure.obj_index != -1 && !obj_x_0_penalty_applied) {
+			current_obj_index = (uint8_t)obj_idx_closure.obj_index;
+			fetching_object = true;
+		} else {
+			fetching_object = false;
+			obj_x_0_penalty_applied = false;
 		}
 		return;
 	}
@@ -311,7 +453,7 @@ void ppu_fetch() {
 				fifo_pixel bg_pixel;
 				bool high_pixel = (uint8_t)IS_BIT_SET(fetch_closure.high_byte, (7 - i));
 				bool low_pixel = (uint8_t)IS_BIT_SET(fetch_closure.low_byte, (7 - i));
-				uint8_t pixel_colour = ((low_pixel << 1) | high_pixel) & 0x03;
+				uint8_t pixel_colour = ((high_pixel << 1) | low_pixel) & 0x03;
 				//printf("high pixel full value: %.2X \n", fetch_closure.high_byte);
 				//printf("low pixel full value: %.2X \n", fetch_closure.low_byte);
 				//printf("high pixel is set: %d \n", high_pixel);
@@ -343,25 +485,89 @@ void ppu_fetch() {
 	}
 }
 
+void write_bg_pixel_to_screen(fifo_queue* fifo_ptr) {
+	fifo_pixel next_pixel = *fifo_dequeue(fifo_ptr);
+	const uint8_t pixel_value = next_pixel.colour;
+	const uint8_t palette_pixel_value = window_enabled() ? pixel_value : current_background_palette[pixel_value];
+	screen_y_index = *(viewport_registers_ptr->ly_coord);
+	pixels_on_screen[screen_y_index][screen_x_index] = palette_pixel_value;
+	screen_x_index+=1;
+}
+
+void write_obj_pixel_to_screen(fifo_queue* obj_fifo_ptr) {
+	if(obj_buffer_count != 0) {
+		oam_struct obj_data = obj_buffer[current_obj_index];
+		if(obj_data.rendered && !obj_data.drawn) {
+			if(obj_x_index >= obj_data.object_x) {
+				obj_data.drawn = true;
+				pushing_object = false;
+			} else {
+				fifo_pixel next_obj_pixel = *fifo_dequeue(obj_fifo_ptr);
+				const uint8_t obj_pixel_value = next_obj_pixel.colour;
+				const uint8_t obj_palette_pixel_value = next_obj_pixel.using_alt_palette ? current_obj_1_palette[obj_pixel_value] : current_obj_0_palette[obj_pixel_value];
+				screen_y_index = *(viewport_registers_ptr->ly_coord);
+				if(!next_obj_pixel.is_hidden && next_obj_pixel.colour > 0) {
+					pixels_on_screen[screen_y_index][obj_x_index] = obj_palette_pixel_value;
+				}
+				obj_x_index+=1;
+				return;
+			}
+		}
+		pushing_object = false;
+	} else {
+		pushing_object = false;
+	}
+}
+
+void write_pixel_to_screen(pixel_type type) {
+	switch(type) {
+		case BACKGROUND:
+			// Background
+			write_bg_pixel_to_screen(background_fifo_ptr);
+			if(scx_wrap_fifo_ptr->count > 0 && (LCD_SCREEN_WIDTH - screen_x_index) == scx_wrap_fifo_ptr->count) {
+				while(scx_wrap_fifo_ptr->count > 0) {
+					write_bg_pixel_to_screen(scx_wrap_fifo_ptr);
+				}
+			}
+			break;
+		case WINDOW:
+			// Window
+			write_bg_pixel_to_screen(background_fifo_ptr);
+			break;
+		case SPRITE:
+			// Sprite
+			write_obj_pixel_to_screen(object_fifo_ptr);
+			break;
+	}
+}
+
 void render_pixel() {
 
 	// TODO: Window and Object FIFOs to take care of
-	while(background_fifo_ptr->count > 0) {
-		if(first_fetch) {
-			if(scroll_x_discard_pixels > 0 && !window_enabled()) {
-				fifo_dequeue(background_fifo_ptr);
-				scroll_x_discard_pixels-=1;
-			} else if(scroll_x_discard_pixels == 0) {
-				first_fetch = false;
-			}
+	if(first_fetch && background_fifo_ptr->count > 0) {
+		if(scroll_x_discard_pixels > 0 && !window_enabled()) {
+			fifo_pixel wrap_pixel = *fifo_dequeue(background_fifo_ptr);
+			fifo_enqueue(scx_wrap_fifo_ptr, wrap_pixel);
+			scroll_x_discard_pixels-=1;
+			fetch_counter = 0;
+		} else if(scroll_x_discard_pixels == 0) {
+			first_fetch = false;
 		}
+	} else {
 		if(background_fifo_ptr->count > 0) {
-			fifo_pixel next_bg_pixel = *fifo_dequeue(background_fifo_ptr);
-			const uint8_t pixel_value = next_bg_pixel.colour;
-			const uint8_t palette_pixel_value = current_background_palette[pixel_value];
-			screen_y_index = *(viewport_registers_ptr->ly_coord);
-			pixels_on_screen[screen_y_index][screen_x_index] = palette_pixel_value;
-			screen_x_index+=1;
+			while(background_fifo_ptr->count > 0) {
+				if(!window_enabled()) {
+					write_pixel_to_screen(BACKGROUND);
+				} else {
+					write_pixel_to_screen(WINDOW);
+				}
+			}
+			if(pushing_object && object_fifo_ptr->count > 0) {
+				while(object_fifo_ptr->count > 0) {
+					write_pixel_to_screen(SPRITE);
+				}
+				obj_x_index = 0;
+			}
 		}
 	}
 }

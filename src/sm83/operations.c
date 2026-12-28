@@ -111,6 +111,10 @@ void unconditional_return_from_function() {
 void unconditional_return_from_interrupt() {
 	unconditional_return_from_function();
 	toggle_master_interrupt(true);
+	if(return_to_cb_instr) {
+		set_cb_prefix(true);
+		return_to_cb_instr = false;
+	}
 }
 
 void c_conditional_jump(bool condition) {

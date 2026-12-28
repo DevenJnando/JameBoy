@@ -65,17 +65,20 @@ void clear_fetcher_queue(fetcher_queue* queue) {
 	}
 }
 
-oam_struct oam_builder(uint16_t* oam_index_ptr, uint8_t data_bus[]) {
+oam_struct oam_builder(uint8_t* oam_index, uint8_t data_bus[]) {
 	oam_struct oam_entry = {0};
-	if(*oam_index_ptr >= 0xFE00 && *oam_index_ptr <= 0xFE9C) {
-		oam_entry.object_y = data_bus[*oam_index_ptr];
-		*oam_index_ptr+=1;
-		oam_entry.object_x = data_bus[*oam_index_ptr];
-		*oam_index_ptr+=1;
-		oam_entry.tile_index = data_bus[*oam_index_ptr];
-		*oam_index_ptr+=1;
-		oam_entry.object_attributes = data_bus[*oam_index_ptr];
-		*oam_index_ptr+=1;
+	uint16_t oam_prefix = 0xFE00;
+	if(*oam_index >= 0x00 && *oam_index <= 0x9C) {
+		oam_entry.object_y = data_bus[oam_prefix + *oam_index];
+		*oam_index+=1;
+		oam_entry.object_x = data_bus[oam_prefix + *oam_index];
+		*oam_index+=1;
+		oam_entry.tile_index = data_bus[oam_prefix + *oam_index];
+		*oam_index+=1;
+		oam_entry.object_attributes = data_bus[oam_prefix + *oam_index];
+		*oam_index+=1;
+		oam_entry.rendered = false;
+		oam_entry.drawn = false;
 	}
 	return oam_entry;
 }
@@ -104,4 +107,8 @@ void clear_fetcher_closure(fetcher_closure* closure) {
 	closure->tile_index = 0;
 	closure->low_byte = 0;
 	closure->high_byte = 0;
+}
+
+void set_obj_index(obj_index_closure* closure, int obj_index) {
+	closure->obj_index = obj_index;
 }

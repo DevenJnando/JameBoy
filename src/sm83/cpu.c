@@ -6,6 +6,8 @@
 bool cpu_halted = false;
 bool halt_bug_active = false;
 bool has_cb_prefix = false;
+bool interrupt_triggered = false;
+bool return_to_cb_instr = false;
 registers_struct registers;
 
 void sm83_reset() {
@@ -40,11 +42,21 @@ const sm83_instruction* sm83_fetch_cycle() {
 		increment_pc();
 		halt_bug_active = false;
 	}
-	if(opcode_has_cb_prefix()) {
-		const sm83_instruction* cb_instruction_ptr = &cb_instruction_set[opcode];
-		return cb_instruction_ptr;
+	if(!interrupt_triggered) {
+		if(opcode_has_cb_prefix()) {
+			const sm83_instruction* cb_instruction_ptr = &cb_instruction_set[opcode];
+			return cb_instruction_ptr;
+		} else {
+			const sm83_instruction* instruction_ptr = &instruction_set[opcode];
+			return instruction_ptr;
+		}
 	} else {
+		if(opcode_has_cb_prefix()) {
+			set_cb_prefix(false);
+			return_to_cb_instr = true;
+		}
 		const sm83_instruction* instruction_ptr = &instruction_set[opcode];
+		interrupt_triggered = false;
 		return instruction_ptr;
 	}
 }

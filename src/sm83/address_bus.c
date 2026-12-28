@@ -155,5 +155,5 @@ void address_bus_write(uint16_t address, uint8_t value) {
 }
 
 void direct_copy(uint16_t old_address, uint16_t new_address) {
-	memory_map[new_address] = address_bus_read(old_address);
+	memory_map[new_address] = memory_map[old_address];
 }

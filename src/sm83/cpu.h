@@ -7,6 +7,8 @@
 extern bool cpu_halted;
 extern bool halt_bug_active;
 extern bool has_cb_prefix;
+extern bool interrupt_triggered;
+extern bool return_to_cb_instr;
 
 const sm83_instruction* sm83_fetch_cycle();
 bool sm83_execute_cycle(const sm83_instruction* instruction_ptr);

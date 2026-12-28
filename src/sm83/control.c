@@ -28,7 +28,7 @@ void set_shutdown_signal(bool shutdown) {
 }
 
 bool init_core() {
-	const char* default_rom_path = "../roms/Dr. Mario (World).gb";
+	const char* default_rom_path = "../roms/Tetris (World) (Rev 1).gb";
 	cartridge_loaded = load_cartridge_data(default_rom_path);
 
 	if(!cartridge_loaded) {
@@ -82,6 +82,7 @@ void core_loop() {
 	const sm83_instruction* instruction_ptr = sm83_fetch_cycle();
 	while(!shutdown_signal_received() && running) {
 		if(handle_interrupts()) {
+			interrupt_triggered = true;
 			instruction_ptr = sm83_fetch_cycle();
 		}
 		/*

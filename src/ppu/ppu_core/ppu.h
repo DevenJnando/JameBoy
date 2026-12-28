@@ -14,6 +14,9 @@
 #ifndef MAX_OBJS_PER_SCANLINE
 #define MAX_OBJS_PER_SCANLINE 10
 #endif
+#ifndef OBJ_X_OFFSET
+#define OBJ_X_OFFSET 8
+#endif
 #ifndef OBJ_Y_OFFSET
 #define OBJ_Y_OFFSET 16
 #endif
@@ -93,6 +96,8 @@ void hblank_mode_behaviour();
 void vblank_mode_behaviour();
 
 // Fetcher/render functions
+int get_obj_index();
+void obj_fetch();
 void ppu_fetch();
 void render_pixel();
 fifo_pixel extract_pixel_from_tile(bool type, uint8_t position);
