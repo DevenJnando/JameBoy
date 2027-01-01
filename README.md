@@ -6,19 +6,19 @@ GameBoy emulator
 Marked X when considered feature complete. "..." indicates the feature is in progress and somewhat functional, but there are either components missing, or implementation is not T/M cycle accurate. No marking indicates the feature implementation has not been started yet.
 
 - [x] CPU
-- [...] MMU/Address Bus
+- [ ... ] MMU/Address Bus
 - [x] Interrupt Handling
-- [...] Clock Timer
-- [...] PPU
+- [ ... ] Clock Timer
+- [ ... ] PPU
 - [ ] Joypad
-- [...] MBC
+- [ ... ] MBC
 - [ ] APU
 
 # Tests Which Pass
 ## Blarggs Tests
  - [x] CPU instruction tests
- - [] DMG sound tests (not yet applicable, APU not implemented)
- - [] CGB sound tests (not yet applicable, APU + CGB functionality not implemented)
+ - [ ] DMG sound tests (not yet applicable, APU not implemented)
+ - [ ] CGB sound tests (not yet applicable, APU + CGB functionality not implemented)
  - [x] Instruction timing tests
  - [x] Interrupt timing tests
  - [x] Memory timing tests
@@ -29,7 +29,7 @@ Marked X when considered feature complete. "..." indicates the feature is in pro
 T-Cycle Instruction Accuracy Tests
 
 - [x] ADD SP,e timing test
-- [] Boot ROM tests (not applicable, boot rom is not emulated here)
+- [ ] Boot ROM tests (not applicable, boot rom is not emulated here)
 - [x] Conditional function call tests
 - [x] Unconditonal function call tests
 - [x] Disable interrupt timing tests
