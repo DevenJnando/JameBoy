@@ -117,27 +117,27 @@ bool handle_interrupts() {
 			bool joypad_flagged = IS_BIT_SET(*interrupt_flag_register, JOYPAD_POSITION);
 
 			if(vblank_enabled && vblank_flagged) {
-				unset_vblank_flag();
+				//unset_vblank_flag();
 				master_interrupt = false;
 				execute_interrupt_jump(VBLANK_INTERRUPT_ADDRESS);
 				return true;
 			} else if(stat_enabled && stat_flagged) {
-				unset_stat_flag();
+				//unset_stat_flag();
 				master_interrupt = false;
 				execute_interrupt_jump(STAT_INTERRUPT_ADDRESS);
 				return true;
 			} else if(timer_enabled && timer_flagged) {
-				unset_timer_flag();
+				//unset_timer_flag();
 				master_interrupt = false;
 				execute_interrupt_jump(TIMER_INTERRUPT_ADDRESS);
 				return true;
 			} else if(serial_enabled && serial_flagged) {
-				unset_serial_flag();
+				//unset_serial_flag();
 				master_interrupt = false;
 				execute_interrupt_jump(SERIAL_INTERRUPT_ADDRESS);
 				return true;
 			} else if(joypad_enabled && joypad_flagged) {
-				unset_joypad_flag();
+				//unset_joypad_flag();
 				master_interrupt = false;
 				execute_interrupt_jump(JOYPAD_INTERRUPT_ADDRESS);
 				return true;
@@ -161,10 +161,54 @@ void execute_interrupt_jump(uint16_t address) {
 	decrement_sp();
 	address_bus_write(registers.SP, pc_hi);
 
+	// After the high byte is pushed from the PC is pushed, there is a possibility that the SP points to the IE register, which may then be cleared.
+	// In this scenario, any interrupt jump must be cancelled afterwards - weird hardware quirk.
+	// We also have the re-check the flags, because the same thing can occur with the IF register.
+
+	bool cancel_interrupt = false;
+
+	if((*interrupt_enable_register & *interrupt_flag_register) & 0x1F == 0) {
+		cancel_interrupt = true;
+	} else {
+		bool vblank_enabled = IS_BIT_SET(*interrupt_enable_register, VBLANK_POSITION);
+		bool vblank_flagged = IS_BIT_SET(*interrupt_flag_register, VBLANK_POSITION);
+
+		bool stat_enabled = IS_BIT_SET(*interrupt_enable_register, STAT_POSITION);
+		bool stat_flagged = IS_BIT_SET(*interrupt_flag_register, STAT_POSITION);
+
+		bool timer_enabled = IS_BIT_SET(*interrupt_enable_register, TIMER_POSITION);
+		bool timer_flagged = IS_BIT_SET(*interrupt_flag_register, TIMER_POSITION);
+
+		bool serial_enabled = IS_BIT_SET(*interrupt_enable_register, SERIAL_POSITION);
+		bool serial_flagged = IS_BIT_SET(*interrupt_flag_register, SERIAL_POSITION);
+
+		bool joypad_enabled = IS_BIT_SET(*interrupt_enable_register, JOYPAD_POSITION);
+		bool joypad_flagged = IS_BIT_SET(*interrupt_flag_register, JOYPAD_POSITION);
+
+		if(vblank_enabled && vblank_flagged) {
+			unset_vblank_flag();
+			address = VBLANK_INTERRUPT_ADDRESS;
+		} else if(stat_enabled && stat_flagged) {
+			unset_stat_flag();
+			address = STAT_INTERRUPT_ADDRESS;
+		} else if(timer_enabled && timer_flagged) {
+			unset_timer_flag();
+			address = TIMER_INTERRUPT_ADDRESS;
+		} else if(serial_enabled && serial_flagged) {
+			unset_serial_flag();
+			address = SERIAL_INTERRUPT_ADDRESS;
+		} else if(joypad_enabled && joypad_flagged) {
+			unset_joypad_flag();
+			address = JOYPAD_INTERRUPT_ADDRESS;
+		} else {
+			cancel_interrupt = true;
+		}
+	}
+
 	increment_clock_one_tick();
 	decrement_sp();
 	address_bus_write(registers.SP, pc_lo);
 
 	increment_clock_one_tick();
-	registers.PC = address;
+	registers.PC = cancel_interrupt? 0x0000 : address;
 }

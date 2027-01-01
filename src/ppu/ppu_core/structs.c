@@ -1,5 +1,6 @@
 #include "structs.h"
 #include <stdio.h>
+#include <string.h>
 
 void init_queue(fifo_queue* queue) {
 	queue->tail = 0;
@@ -31,6 +32,7 @@ void clear_fifo_queue(fifo_queue* queue) {
 	while(fifo_dequeue(queue) != NULL) {
 		continue;
 	}
+	memset(queue->pixel_queue, 0, sizeof(queue->pixel_queue));
 }
 
 void init_fetcher(fetcher_queue* queue) {
@@ -69,6 +71,7 @@ oam_struct oam_builder(uint8_t* oam_index, uint8_t data_bus[]) {
 	oam_struct oam_entry = {0};
 	uint16_t oam_prefix = 0xFE00;
 	if(*oam_index >= 0x00 && *oam_index <= 0x9C) {
+		oam_entry.initial_index = *oam_index;
 		oam_entry.object_y = data_bus[oam_prefix + *oam_index];
 		*oam_index+=1;
 		oam_entry.object_x = data_bus[oam_prefix + *oam_index];
@@ -111,4 +114,16 @@ void clear_fetcher_closure(fetcher_closure* closure) {
 
 void set_obj_index(obj_index_closure* closure, int obj_index) {
 	closure->obj_index = obj_index;
+}
+
+void set_penalty(obj_fetch_penalty_closure* closure, uint8_t penalty) {
+	closure->penalty_term = penalty;
+}
+
+void penalty_triggered(obj_fetch_penalty_closure* closure, bool has_triggered) {
+	closure->has_triggered = has_triggered;
+}
+
+void penalty_completed(obj_fetch_penalty_closure* closure, bool has_completed) {
+	closure->has_completed = has_completed;
 }

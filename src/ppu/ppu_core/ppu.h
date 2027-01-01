@@ -105,3 +105,4 @@ void render_frame();
 
 void render_debug();
 void render_debug_vram_access(void* pixels, int pitch);
+void render_debug_sprites(void* pixels, int pitch);

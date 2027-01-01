@@ -29,9 +29,6 @@ void advance_clock_timer(const uint8_t cycles) {
 	const uint16_t old_clock_value = sm83_system_clock;
 	for(uint8_t i = 0; i < cycles; i++) {
 		sm83_system_clock+=1;
-	}
-	for(uint8_t j = 0; j < cycles; j++) {
-		// This may be an anti-pattern...I don't know where else to put it, currently...
 		execute_one_full_ppu_cycle();
 	}
 	*timer_div = sm83_system_clock >> 8;

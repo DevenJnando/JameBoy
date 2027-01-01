@@ -44,7 +44,7 @@ uint8_t address_bus_read(uint16_t address) {
 	}
 	if(address >= 0xFE00 && address <= 0xFE9F) {
 		if(get_ppu_mode() == OAM_SCAN ||
-		   get_ppu_mode() == PIXEL_TRANSFER) {
+		   get_ppu_mode() == PIXEL_TRANSFER || dma_transfer_in_progress) {
 			return 0xFF; // OAM is inaccessible to reads outside of OAM scan and DMA transfer during these modes. All reads return 0xFF.
 		}
 		return memory_map[address]; // Object Attribute Memory (OAM)
@@ -56,6 +56,9 @@ uint8_t address_bus_read(uint16_t address) {
 		if(address == 0xFF00) {
 			return 0xFF; // Joypad register - MUST return 0xFF until logic is implemented. Causes tetris to soft reset forever otherwise.
 		}
+		if(address == 0xFF0F) {
+			return memory_map[address] | 0xE0; // Interrupt flag register (IF)
+		}
 		if(address == 0xFF4D) {
 			return 0xFF; // IMPORTANT! This is an undocumented register for DMG and has to return 0xFF for now. Will update when CGB functionality is implemented.
 		}
@@ -65,7 +68,7 @@ uint8_t address_bus_read(uint16_t address) {
 		return memory_map[address]; // High RAM (HRAM)
 	}
 	if(address == 0xFFFF) {
-		return memory_map[address]; // Interrupt enable register (IE)
+		return memory_map[address] | 0xE0; // Interrupt enable register (IE)
 	}
 }
 
@@ -96,7 +99,7 @@ void address_bus_write(uint16_t address, uint8_t value) {
 	}
 	if(address >= 0xFE00 && address <= 0xFE9F) {
 		if(get_ppu_mode() == OAM_SCAN ||
-		   get_ppu_mode() == PIXEL_TRANSFER) {
+		   get_ppu_mode() == PIXEL_TRANSFER || dma_transfer_in_progress) {
 			return; // OAM is inaccessible to writes outside of OAM scan and DMA transfer during these modes. All writes result in no action.
 		}
 		memory_map[address] = value;
@@ -155,5 +158,31 @@ void address_bus_write(uint16_t address, uint8_t value) {
 }
 
 void direct_copy(uint16_t old_address, uint16_t new_address) {
-	memory_map[new_address] = memory_map[old_address];
+	if(old_address >= 0x0000 && old_address <= 0x3FFF) {
+		memory_map[new_address] = cartridge_rom_data[old_address]; // Copying from fixed ROM bank
+	}
+	if(old_address >= 0x4000 && old_address <= 0x7FFF) {
+		memory_map[new_address] = memory_bank_read_behaviour(&cartridge_rom_data, old_address); // Switchable cartridge ROM bank
+	}
+	if(old_address >= 0x8000 && old_address <= 0x9FFF) {
+		memory_map[new_address] = memory_map[old_address];
+	}
+	if(old_address >= 0xA000 && old_address <= 0xBFFF) {
+		memory_map[new_address] = memory_bank_read_behaviour(&external_ram, old_address); // Cartridge RAM
+	}
+	if(old_address >= 0xC000 && old_address <= 0xCFFF) {
+		memory_map[new_address] = memory_map[old_address]; // Work RAM
+	}
+	if(old_address >= 0xD000 && old_address <= 0xDFFF) {
+		memory_map[new_address] = memory_map[old_address]; // More work RAM (in CGB mode, this is also switchable)
+	}
+	if(old_address >= 0xE000 && old_address <= 0xFDFF) {
+		memory_map[new_address] = memory_map[old_address]; // Echo RAM (shouldn't really be accessible, points to 0xC000 - 0xDDFF)
+	}
+	if(old_address >= 0xFEA0 && old_address <= 0xFEFF) {
+		write_to_logger("Attempted to read from prohibited address: %.4X \n", 1, old_address);
+	}
+	if(old_address >= 0xFF80 && old_address <= 0xFFFE) {
+		memory_map[new_address] = memory_map[old_address]; // High RAM (HRAM)
+	}
 }

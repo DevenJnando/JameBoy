@@ -2,7 +2,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #ifndef MAX_FIFO_LENGTH
-#define MAX_FIFO_LENGTH 16
+#define MAX_FIFO_LENGTH 8
 #endif
 #ifndef MAX_FETCHER_LENGTH
 #define MAX_FETCHER_LENGTH 8
@@ -22,6 +22,7 @@ typedef enum {
 } colour_value;
 
 typedef struct {
+	uint8_t initial_index;
 	uint8_t object_y;
 	uint8_t object_x;
 	uint8_t tile_index;
@@ -29,6 +30,12 @@ typedef struct {
 	bool rendered;
 	bool drawn;
 } oam_struct;
+
+typedef struct {
+	bool object_is_hidden;
+	int16_t oam_initial_index;
+	uint8_t x_coord;
+} priority_struct;
 
 typedef struct {
 	uint8_t extra_dots;
@@ -61,6 +68,12 @@ typedef struct {
 	int obj_index;
 } obj_index_closure;
 
+typedef struct {
+	bool has_triggered;
+	bool has_completed;
+	uint8_t penalty_term;
+} obj_fetch_penalty_closure;
+
 void init_queue(fifo_queue* queue);
 bool fifo_enqueue(fifo_queue* queue, fifo_pixel pixel);
 fifo_pixel* fifo_dequeue(fifo_queue* queue);
@@ -80,5 +93,8 @@ void set_tile_high_byte(fetcher_closure* closure, uint8_t high_byte);
 void clear_fetcher_closure(fetcher_closure* closure);
 
 void set_obj_index(obj_index_closure* closure, int obj_index);
+void set_penalty(obj_fetch_penalty_closure* closure, uint8_t penalty);
+void penalty_triggered(obj_fetch_penalty_closure* closure, bool has_triggered);
+void penalty_completed(obj_fetch_penalty_closure* closure, bool has_completed);
 
 oam_struct oam_builder(uint8_t* oam_index, uint8_t data_bus[]);

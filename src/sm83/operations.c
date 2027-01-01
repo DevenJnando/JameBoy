@@ -68,9 +68,10 @@ int8_t get_int8_from_pc() {
 void unconditional_jump() {
 	increment_clock_one_tick();
 	increment_pc();
-	increment_clock_one_tick();
 	uint16_t new_address = get_uint16_from_pc();
 	increment_pc();
+
+	increment_clock_one_tick();
 	registers.PC = new_address;
 }
 
@@ -94,8 +95,6 @@ void unconditional_relative_jump() {
 void unconditional_return_from_function() {
 	increment_clock_one_tick();
 	increment_pc();
-
-	increment_clock_one_tick();
 	uint8_t pc_lo = address_bus_read(registers.SP);
 	increment_sp();
 
@@ -106,6 +105,8 @@ void unconditional_return_from_function() {
 	increment_clock_one_tick();
 	uint16_t pc_address = ((uint16_t)pc_hi << 8) | pc_lo;
 	registers.PC = pc_address;
+
+	increment_clock_one_tick();
 }
 
 void unconditional_return_from_interrupt() {
@@ -205,8 +206,6 @@ void C_return_from_function() {
 
 void call_function_nn() {
 	increment_clock_one_tick();
-
-	increment_clock_one_tick();
 	increment_pc();
 	uint8_t pc_value_lo = get_uint8_from_pc();
 
@@ -214,6 +213,7 @@ void call_function_nn() {
 	increment_pc();
 	uint8_t pc_value_hi = get_uint8_from_pc();
 
+	increment_clock_one_tick();
 	increment_pc();
 	uint8_t pc_hi = registers.PC >> 8;
 	uint8_t pc_lo = (uint8_t)registers.PC;
@@ -225,6 +225,7 @@ void call_function_nn() {
 	increment_clock_one_tick();
 	decrement_sp();
 	address_bus_write(registers.SP, pc_lo);
+
 
 	increment_clock_one_tick();
 	uint16_t new_address = ((uint16_t)pc_value_hi << 8) | pc_value_lo;
@@ -261,9 +262,7 @@ void C_call_function_nn() {
 }
 
 void restart_from_n(uint8_t n) {
-	increment_clock_one_tick();
 	increment_pc();
-
 	uint16_t zero_prefix = 0x0000;
 
 	increment_clock_one_tick();
@@ -277,6 +276,8 @@ void restart_from_n(uint8_t n) {
 	increment_clock_one_tick();
 	decrement_sp();
 	address_bus_write(registers.SP, pc_lo);
+
+	increment_clock_one_tick();
 
 	registers.PC = zero_prefix + n;
 
@@ -343,8 +344,6 @@ void pop_rr_from_stack(uint16_t* rr) {
 
 void push_rr_to_stack(uint16_t* rr) {
 	increment_clock_one_tick();
-
-	increment_clock_one_tick();
 	decrement_sp();
 
 	increment_clock_one_tick();
@@ -355,6 +354,8 @@ void push_rr_to_stack(uint16_t* rr) {
 	increment_clock_one_tick();
 	decrement_sp();
 	address_bus_write(registers.SP, rr_lo);
+
+	increment_clock_one_tick();
 
 	increment_pc();
 }
@@ -373,10 +374,10 @@ void load_uint8_to_r(uint8_t* r) {
 
 void load_rr_to_r(uint8_t* r, uint16_t* rr) {
 	increment_clock_one_tick();
-
-	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
 	*r = value;
+
+	increment_clock_one_tick();
 
 	increment_pc();
 }
@@ -425,10 +426,11 @@ void load_to_A_from_FF_n() {
 void load_to_A_from_nn() {
 	increment_clock_one_tick();
 
-	increment_clock_one_tick();
 	increment_pc();
 	uint16_t address_to_load = get_uint16_from_pc();
 	registers.A = address_bus_read(address_to_load);
+
+	increment_clock_one_tick();
 
 	increment_pc();
 
@@ -437,8 +439,9 @@ void load_to_A_from_nn() {
 void load_from_r_to_rr(uint8_t* r, uint16_t* rr) {
 	increment_clock_one_tick();
 
-	increment_clock_one_tick();
 	address_bus_write(*rr, *r);
+
+	increment_clock_one_tick();
 
 	increment_pc();
 }
@@ -884,20 +887,21 @@ void add_rr_to_HL(uint16_t* rr) {
 void add_e_to_SP() {
 	increment_clock_one_tick();
 
-	increment_clock_one_tick();
 	increment_pc();
 	int8_t signed_value = get_int8_from_pc();
 
 	increment_clock_one_tick();
 	uint16_t result = registers.SP + signed_value; // Documentation states that the result is saved back to SP as an unsigned integer
-
-	increment_clock_one_tick();
 	set_half_carry_flag(((registers.SP & 0x000F) + (signed_value & 0x000F)) > 0x000F);
 	set_carry_flag(((registers.SP & 0x00FF) + (signed_value & 0x00FF)) > 0x00FF);
 	set_zero_flag(false);
 	set_sub_flag(false);
 
 	registers.SP = result;
+
+	increment_clock_one_tick();
+
+	increment_clock_one_tick();
 
 	increment_pc();
 }
