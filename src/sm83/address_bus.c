@@ -3,6 +3,7 @@
 #include "mbc.h"
 #include "timer.h"
 #include "interrupts.h"
+#include "../utils/common.h"
 #include "../cartridge/cartridge.h"
 #include "../ppu/video_controller/viewport.h"
 #include "../ppu/ppu_core/dma_module.h"
@@ -113,10 +114,34 @@ void address_bus_write(uint16_t address, uint8_t value) {
 		// they're in a more concrete state.
 		if(address == 0xFF04) {
 			memory_map[address] = value;
-			reset_timer(); // Timer interrupt register
+			reset_timer(); // Timer divider register
+		}
+		if(address == 0xFF05) { // Timer TIMA register
+			if(tima_overflow) {
+				tima_overflow = false;
+				memory_map[address] = value;
+				return;
+			} else if(tma_overwrote_tima) {
+				return;
+			} else {
+				memory_map[address] = value;
+			} // This edge case is HORRIBLE! If a write to TIMA occurs during the overflow M cycle, cancel the overflow TMA write and replace with the write specified here.
+			// If it occurs during the cycle where TMA overwrites TIMA, ignore the write and return immediately. Otherwise perform normal write behaviour.
+		}
+		if(address == 0xFF06) { // Timer TMA register
+			memory_map[address] = value;
+			if(tma_overwrote_tima) {
+				*timer_tima = *timer_tma; // For the same reason, if a write occurs to TMA on the same cycle TIMA has been overwritten by it, the overwrite must be repeated to mirror the TMA update.
+			}
 		}
 		if(address == 0xFF07) {
-			memory_map[address] = value & 0b00000111; // Divider register (Timer interface)
+			bool prev_tac_enabled = IS_BIT_SET(*timer_tac, 2);
+			bool current_tac_enabled = IS_BIT_SET(value, 2);
+			bool disabled_this_cycle = (prev_tac_enabled && !current_tac_enabled) ? true : false;
+			memory_map[address] = value & 0b00000111; // TAC register (Timer interface)
+			if(check_for_tima_increment(get_clock_value(), disabled_this_cycle)) {
+				increment_tima();
+			}
 		}
 		if(address == 0xFF40) {
 			update_lcd_control_register(value); // LCD control register

@@ -6,7 +6,6 @@
 #include "control.h"
 
 void rotate_left_circular_r(uint8_t* r) {
-	increment_clock_one_tick();
 
 	set_carry_flag(IS_BIT_SET(*r, 7));
 	*r = (*r << 1) | (*r >> 7);
@@ -19,7 +18,6 @@ void rotate_left_circular_r(uint8_t* r) {
 }
 
 void rotate_left_circular_rr(uint16_t* rr) {
-	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
@@ -37,7 +35,6 @@ void rotate_left_circular_rr(uint16_t* rr) {
 }
 
 void rotate_right_circular_r(uint8_t* r) {
-	increment_clock_one_tick();
 
 	set_carry_flag(IS_BIT_SET(*r, 0));
 	*r = (*r >> 1) | (*r << 7);
@@ -50,7 +47,6 @@ void rotate_right_circular_r(uint8_t* r) {
 }
 
 void rotate_right_circular_rr(uint16_t* rr) {
-	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
@@ -68,7 +64,6 @@ void rotate_right_circular_rr(uint16_t* rr) {
 }
 
 void rotate_left_r(uint8_t* r) {
-	increment_clock_one_tick();
 
 	bool carry_flag_state = get_carry_flag();
 	set_carry_flag(IS_BIT_SET(*r, 7));
@@ -87,7 +82,6 @@ void rotate_left_r(uint8_t* r) {
 }
 
 void rotate_left_rr(uint16_t* rr) {
-	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
@@ -111,7 +105,6 @@ void rotate_left_rr(uint16_t* rr) {
 }
 
 void rotate_right_r(uint8_t* r) {
-	increment_clock_one_tick();
 
 	bool carry_flag_state = get_carry_flag();
 	set_carry_flag(IS_BIT_SET(*r, 0));
@@ -130,7 +123,6 @@ void rotate_right_r(uint8_t* r) {
 }
 
 void rotate_right_rr(uint16_t* rr) {
-	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
@@ -154,7 +146,6 @@ void rotate_right_rr(uint16_t* rr) {
 }
 
 void shift_left_arithmetic_r(uint8_t* r) {
-	increment_clock_one_tick();
 
 	set_carry_flag(IS_BIT_SET(*r, 7));
 	*r = (*r << 1);
@@ -168,7 +159,6 @@ void shift_left_arithmetic_r(uint8_t* r) {
 }
 
 void shift_left_arithmetic_rr(uint16_t* rr) {
-	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
@@ -187,7 +177,6 @@ void shift_left_arithmetic_rr(uint16_t* rr) {
 }
 
 void shift_right_arithmetic_r(uint8_t* r) {
-	increment_clock_one_tick();
 
 	set_carry_flag(IS_BIT_SET(*r, 0));
 	bool bit_7_state = IS_BIT_SET(*r, 7);
@@ -206,7 +195,6 @@ void shift_right_arithmetic_r(uint8_t* r) {
 }
 
 void shift_right_arithmetic_rr(uint16_t* rr) {
-	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
@@ -230,7 +218,6 @@ void shift_right_arithmetic_rr(uint16_t* rr) {
 }
 
 void shift_right_logical_r(uint8_t* r) {
-	increment_clock_one_tick();
 
 	set_carry_flag(IS_BIT_SET(*r, 0));
 	*r = (*r >> 1);
@@ -244,7 +231,6 @@ void shift_right_logical_r(uint8_t* r) {
 }
 
 void shift_right_logical_rr(uint16_t* rr) {
-	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
@@ -263,7 +249,6 @@ void shift_right_logical_rr(uint16_t* rr) {
 }
 
 void swap_bits_r(uint8_t* r) {
-	increment_clock_one_tick();
 
 	*r = (*r << 4) | (*r >> 4);
 	set_half_carry_flag(false);
@@ -276,7 +261,6 @@ void swap_bits_r(uint8_t* r) {
 }
 
 void swap_bits_rr(uint16_t* rr) {
-	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
@@ -295,7 +279,6 @@ void swap_bits_rr(uint16_t* rr) {
 }
 
 void test_bit_n_r(uint8_t* r, uint8_t* n) {
-	increment_clock_one_tick();
 
 	set_half_carry_flag(true);
 	set_sub_flag(false);
@@ -306,7 +289,6 @@ void test_bit_n_r(uint8_t* r, uint8_t* n) {
 }
 
 void test_bit_n_rr(uint8_t* n, uint16_t* rr) {
-	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
@@ -320,7 +302,6 @@ void test_bit_n_rr(uint8_t* n, uint16_t* rr) {
 }
 
 void reset_bit_n_r(uint8_t* r, uint8_t* n) {
-	increment_clock_one_tick();
 
 	*r = SET_BIT(*r, 0, *n);
 
@@ -329,7 +310,6 @@ void reset_bit_n_r(uint8_t* r, uint8_t* n) {
 }
 
 void reset_bit_n_rr(uint8_t* n, uint16_t* rr) {
-	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);
@@ -344,7 +324,6 @@ void reset_bit_n_rr(uint8_t* n, uint16_t* rr) {
 }
 
 void set_bit_n_r(uint8_t* r, uint8_t* n) {
-	increment_clock_one_tick();
 
 	*r = SET_BIT(*r, 1, *n);
 
@@ -353,7 +332,6 @@ void set_bit_n_r(uint8_t* r, uint8_t* n) {
 }
 
 void set_bit_n_rr(uint8_t* n, uint16_t* rr) {
-	increment_clock_one_tick();
 
 	increment_clock_one_tick();
 	uint8_t value = address_bus_read(*rr);

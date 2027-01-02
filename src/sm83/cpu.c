@@ -65,15 +65,15 @@ bool sm83_execute_cycle(const sm83_instruction* instruction_ptr) {
 	sm83_instruction instruction = *instruction_ptr;
 	void* instruction_address = instruction.opcode_ptr;
 	if(!instruction_address) {
-		printf("Instruction %.2X at PC address %.4X (%s) points to a null pointer. \n", 
-			instruction.opcode_address, registers.PC, instruction.opcode);
+		write_to_logger("Instruction %.2X at PC address %.4X (%s) points to a null pointer. \n", 
+			3, instruction.opcode_address, registers.PC, instruction.opcode);
 		return false;
 	}
 	else {
 		if(instruction.no_of_uint8_args !=0 && instruction.no_of_uint16_args != 0) {
 			if(instruction.no_of_uint8_args != 1 || instruction.no_of_uint16_args != 1) {
-				printf("Incompatible number of arguments provided. Max is 1 8-bit arg and 1 16-bit arg, have %d and %d \n",
-					instruction.no_of_uint8_args, instruction.no_of_uint16_args);
+				write_to_logger("Incompatible number of arguments provided. Max is 1 8-bit arg and 1 16-bit arg, have %d and %d \n",
+					3, instruction.no_of_uint8_args, instruction.no_of_uint16_args);
 				return false;
 			}
 			((execute_sm83_instruction_uint8_one_arg_uint16_one_arg)instruction_address)(instruction.uint8_args[0], instruction.uint16_args[0]);
@@ -95,7 +95,7 @@ bool sm83_execute_cycle(const sm83_instruction* instruction_ptr) {
 					return true;
 					break;
 				default:
-					printf("Incompatible number of arguments provided. Max is 2, have %d \n", instruction.no_of_uint8_args);
+					write_to_logger("Incompatible number of arguments provided. Max is 2, have %d \n", 1, instruction.no_of_uint8_args);
 					return false;
 			}
 
@@ -114,7 +114,7 @@ bool sm83_execute_cycle(const sm83_instruction* instruction_ptr) {
 					return true;
 					break;
 				default:
-					printf("Incompatible number of arguments provided. Max is 2, have %d \n", instruction.no_of_uint16_args);
+					write_to_logger("Incompatible number of arguments provided. Max is 2, have %d \n", 1, instruction.no_of_uint16_args);
 					return false;
 			}
 

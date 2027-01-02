@@ -1,5 +1,5 @@
 # JameBoy
-GameBoy emulator
+GameBoy emulator written in C
 
 # Progress 
 
@@ -8,7 +8,7 @@ Marked X when considered feature complete. "..." indicates the feature is in pro
 - [x] CPU
 - [ ... ] MMU/Address Bus
 - [x] Interrupt Handling
-- [ ... ] Clock Timer
+- [x] Clock Timer
 - [ ... ] PPU
 - [ ] Joypad
 - [ ... ] MBC
@@ -20,7 +20,7 @@ Marked X when considered feature complete. "..." indicates the feature is in pro
  - [ ] DMG sound tests (not yet applicable, APU not implemented)
  - [ ] CGB sound tests (not yet applicable, APU + CGB functionality not implemented)
  - [x] Instruction timing tests
- - [x] Interrupt timing tests
+ - [ ] Interrupt timing tests (CGB exclusive test, cannot pass on DMG only)
  - [x] Memory timing tests
  - [ ] OAM bug
 
@@ -57,6 +57,28 @@ Bit correctness
 Interrupts
 
 - [x] IE/IF reset on high byte stack push test
+
+OAM DMA Correctness
+
+- [x] Basic tests
+- [x] Register correctness
+- [ ] Sources (Currently unusable since the cartridge is MBC5, which does not have it's logic implemented yet)
+
+Timer tests
+
+- [x] DIV write test
+- [x] Rapid enable/disable test
+- [x] TIMA increment on TAC mode 0
+- [x] TIMA increment on TAC mode 0 trigger correctness
+- [x] TIMA increment on TAC mode 1
+- [x] TIMA increment on TAC mode 1 trigger correctness
+- [x] TIMA increment on TAC mode 2
+- [x] TIMA increment on TAC mode 2 trigger correctness
+- [x] TIMA increment on TAC mode 3
+- [x] TIMA increment on TAC mode 3 trigger correctness
+- [x] TIMA reload timing test
+- [x] TMA write timing test
+
 
 ## PPU Rendering Tests
 

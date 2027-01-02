@@ -74,5 +74,7 @@ void unset_serial_flag();
 void set_joypad_flag();
 void unset_joypad_flag();
 
+bool post_fetch_interrupt();
+
 bool handle_interrupts();
 void execute_interrupt_jump(uint16_t address);

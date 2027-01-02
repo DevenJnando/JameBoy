@@ -94,6 +94,14 @@ void unset_joypad_flag() {
 	Interrupt handlers + executive functions
 */
 
+bool post_fetch_interrupt() {
+	if(((*interrupt_enable_register & *interrupt_flag_register) & 0x1F) != 0) {
+		return true;
+	} else {
+		return false;
+	}
+}
+
 bool handle_interrupts() {
 	if(((*interrupt_enable_register & *interrupt_flag_register) & 0x1F) != 0) {
 		if(is_cpu_halted()) {
@@ -151,7 +159,6 @@ bool handle_interrupts() {
 }
 
 void execute_interrupt_jump(uint16_t address) {
-	increment_clock_one_tick();
 	increment_clock_one_tick();
 
 	uint8_t pc_hi = registers.PC >> 8;

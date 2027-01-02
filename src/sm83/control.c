@@ -28,7 +28,7 @@ void set_shutdown_signal(bool shutdown) {
 }
 
 bool init_core() {
-	const char* default_rom_path = "../roms/test_roms/mooneye/acceptance/interrupts/ie_push.gb";
+	const char* default_rom_path = "../roms/Legend of Zelda, The - Link's Awakening (U) (V1.2) [!].gb";
 	cartridge_loaded = load_cartridge_data(default_rom_path);
 
 	if(!cartridge_loaded) {
@@ -51,6 +51,7 @@ bool init_core() {
 	init_timer();
 	init_ppu();
 	print_cart_info();
+
 	return true;
 }
 
@@ -100,6 +101,7 @@ void core_loop() {
 			}
 			instruction_counter+=1;
 			instruction_ptr = sm83_fetch_cycle(); // fetch comes after execute to emulate the fetch/execute overlap of the sm83 chip
+			increment_clock_one_tick();
 		} else {
 			increment_clock_one_tick();
 		}
